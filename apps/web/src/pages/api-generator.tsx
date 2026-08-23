@@ -986,7 +986,7 @@ export function ApiGeneratorPage() {
                 Ctrl + Enter
               </span>
               <Button
-                variant="gradient"
+                variant="black"
                 onClick={() => handleGenerate()}
                 disabled={!prompt.trim() || generating}
                 className="shrink-0 text-base font-semibold h-11 px-6"

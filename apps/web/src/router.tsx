@@ -21,6 +21,9 @@ import { DeploymentGeneratorPage } from "@/pages/deployment-generator";
 import { SupportPage } from "@/pages/support";
 import { GeneratorPlaceholder } from "@/pages/generator-placeholder";
 
+import { ToolLandingPage } from "@/pages/seo-landing/seo-landing-page";
+import { NotFoundPage } from "@/pages/not-found";
+
 // Admin Imports
 import { AdminGuard } from "@/components/admin/AdminGuard";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -43,6 +46,18 @@ export function AppRouter() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        
+        {/* SEO Public Landing Pages */}
+        <Route path="/ai-project-generator" element={<ToolLandingPage toolKey="ai-project-generator" />} />
+        <Route path="/ai-api-generator" element={<ToolLandingPage toolKey="ai-api-generator" />} />
+        <Route path="/ai-database-generator" element={<ToolLandingPage toolKey="ai-database-generator" />} />
+        <Route path="/ai-documentation-generator" element={<ToolLandingPage toolKey="ai-documentation-generator" />} />
+        <Route path="/ai-architecture-generator" element={<ToolLandingPage toolKey="ai-architecture-generator" />} />
+        <Route path="/database-designer" element={<ToolLandingPage toolKey="database-designer" />} />
+        <Route path="/knowledge-graph" element={<ToolLandingPage toolKey="knowledge-graph" />} />
+        <Route path="/ai-developer-tools" element={<ToolLandingPage toolKey="ai-developer-tools" />} />
+        <Route path="/404" element={<NotFoundPage />} />
+
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/sign-up" element={<SignUpPage />} />
 
@@ -89,7 +104,7 @@ export function AppRouter() {
           <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
 
-        <Route path="*" element={<LandingPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

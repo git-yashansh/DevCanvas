@@ -12,6 +12,8 @@ const buttonVariants = cva(
           "bg-primary text-primary-50 shadow-sm hover:bg-primary-600 active:bg-primary-700",
         gradient:
           "bg-gradient-to-r from-primary-500 via-primary-600 to-secondary-600 text-white shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 hover:brightness-110 active:brightness-95",
+        black:
+          "bg-black text-neutral-100 border border-white/10 shadow-lg hover:bg-neutral-900 hover:border-white/20 hover:text-white hover:scale-[1.01] active:scale-[0.99] active:bg-neutral-950",
         secondary:
           "bg-surface text-neutral-100 border border-border hover:bg-neutral-800 hover:border-border-hover",
         outline:

@@ -18,13 +18,19 @@ export const fonts = {
   mono: "JetBrains Mono",
 } as const;
 
+const resolvedUrl = typeof import.meta !== "undefined" && import.meta.env?.VITE_SITE_URL
+  ? import.meta.env.VITE_SITE_URL
+  : "https://devcanvas.app";
+
 export const site = {
   name: "DevCanvas",
   tagline: "Design. Build. Secure. Scale.",
   description:
     "DevCanvas is an AI Engineering Platform that transforms natural language requirements into production-ready software engineering assets.",
-  url: "https://devcanvas.app",
+  url: resolvedUrl,
   author: "DevCanvas, Inc.",
+  defaultOgImage: "/logo.png",
+  twitterHandle: "@devcanvas",
   keywords: [
     "AI engineering platform",
     "software architecture generator",

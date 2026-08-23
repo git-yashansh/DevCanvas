@@ -514,30 +514,29 @@ export function Topbar() {
       {/* Mega Menu Dropdowns */}
       {activeMenu && (
         <div
-          className="mega-menu absolute left-1/2 -translate-x-1/2 top-full mt-2 w-[calc(100vw-2rem)] max-w-6xl z-40 animate-in fade-in slide-in-from-top-2 duration-200"
+          className="mega-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[calc(100vw-2rem)] max-w-6xl z-40 animate-in fade-in slide-in-from-top-2 duration-200"
         >
           <div
-            className="rounded-[24px] border border-white/[0.08] p-5.5 flex gap-6 text-left items-stretch shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)]"
+            className="rounded-[24px] border border-black/[0.06] flex text-left items-stretch shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden"
             style={{
-              backgroundColor: "#08090C",
-              color: "#E2E8F0",
-              backdropFilter: "blur(20px)",
+              backgroundColor: "#FCFCFC",
+              color: "#0F172A",
             }}
           >
             {/* Left section: 28% width */}
-            <div className="w-[28%] flex flex-col gap-6 select-none shrink-0 pr-4">
+            <div className="w-[28%] flex flex-col gap-6 select-none shrink-0 p-6 bg-[#F6F7F9] border-r border-black/[0.04]">
               {/* Banner card */}
-              <div className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-gradient-to-br from-indigo-900 to-purple-800 p-4 text-white shadow-sm min-h-[110px] flex flex-col justify-end">
+              <div className="relative overflow-hidden rounded-xl border border-black/[0.04] bg-gradient-to-br from-slate-50 to-slate-100 p-4 shadow-sm min-h-[96px] flex flex-col justify-end">
                 {/* Abstract colorful background details */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-pink-500/30 rounded-full blur-xl pointer-events-none" />
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-cyan-400/20 rounded-full blur-lg pointer-events-none" />
+                <div className="absolute top-0 right-0 w-24 h-24 bg-pink-500/10 rounded-full blur-xl pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-20 h-20 bg-cyan-400/10 rounded-full blur-lg pointer-events-none" />
                 <div className="relative z-10">
-                  <h3 className="font-sans text-[15px] font-medium text-white tracking-normal">
+                  <h3 className="font-sans text-[14px] font-semibold text-slate-900 tracking-normal">
                     {activeMenu === "products" && "Platform Overview"}
                     {activeMenu === "resources" && "Learning Center"}
                     {activeMenu === "company" && "Company Portal"}
                   </h3>
-                  <p className="text-[13px] text-white/80 mt-1 leading-normal font-normal font-sans">
+                  <p className="text-[12px] text-slate-500 mt-1 leading-normal font-normal font-sans">
                     {activeMenu === "products" && "See how DevCanvas works."}
                     {activeMenu === "resources" && "Guides, APIs, and articles."}
                     {activeMenu === "company" && "Our mission to optimize code."}
@@ -546,27 +545,22 @@ export function Topbar() {
               </div>
 
               {/* Links list */}
-              <div className="flex flex-col gap-3 pl-1">
+              <div className="flex flex-col gap-3.5 pl-1">
                 {activeMenu === "products" && (
                   <>
-                    <Link to="/app/repo" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-emerald-400 transition-colors font-sans">
-                      <GitBranch className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/repo" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                       Connectors &amp; Actions
                     </Link>
-                    <Link to="/app/api-generator" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-emerald-400 transition-colors font-sans">
-                      <Code2 className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/api-generator" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                       APIs Spec Manager
                     </Link>
-                    <Link to="/app/architecture" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-emerald-400 transition-colors font-sans">
-                      <Boxes className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/architecture" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                       Model Grapher Hub
                     </Link>
-                    <Link to="/app/chat" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-emerald-400 transition-colors font-sans">
-                      <Bot className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/chat" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                       AI Gateway Assistant
                     </Link>
-                    <Link to="/app/security" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-emerald-400 transition-colors font-sans">
-                      <ShieldCheck className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/security" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                       Security Checkup
                     </Link>
                   </>
@@ -574,16 +568,13 @@ export function Topbar() {
 
                 {activeMenu === "resources" && (
                   <>
-                    <a href="https://github.com" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-indigo-400 transition-colors font-sans">
-                      <BookOpen className="h-4 w-4 text-neutral-500" />
+                    <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
                       Core Documentation
                     </a>
-                    <a href="https://github.com" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-indigo-400 transition-colors font-sans">
-                      <Code2 className="h-4 w-4 text-neutral-500" />
+                    <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
                       SDK Github Repos
                     </a>
-                    <a href="https://discord.com" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-indigo-400 transition-colors font-sans">
-                      <Users className="h-4 w-4 text-neutral-500" />
+                    <a href="https://discord.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
                       Discord Lounge
                     </a>
                   </>
@@ -591,16 +582,13 @@ export function Topbar() {
 
                 {activeMenu === "company" && (
                   <>
-                    <Link to="/app/support" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-amber-400 transition-colors font-sans">
-                      <Users className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/support" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
                       Meet Our Team
                     </Link>
-                    <Link to="/app/security" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-amber-400 transition-colors font-sans">
-                      <ShieldCheck className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/security" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
                       Security Posture
                     </Link>
-                    <Link to="/app/support" className="flex items-center gap-2.5 text-[13px] font-normal text-neutral-300 hover:text-amber-400 transition-colors font-sans">
-                      <HelpCircle className="h-4 w-4 text-neutral-500" />
+                    <Link to="/app/support" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
                       SOC2 Compliance
                     </Link>
                   </>
@@ -608,59 +596,50 @@ export function Topbar() {
               </div>
             </div>
 
-            {/* Right section (Dark card): 72% width */}
-            <div className="flex-1 bg-white/[0.02] border border-white/[0.08] rounded-2xl shadow-sm flex flex-col justify-between overflow-hidden text-neutral-200">
-              <div className="p-5.5 grid grid-cols-3 gap-6">
+            {/* Right section (Light card): 72% width */}
+            <div className="flex-1 bg-white flex flex-col justify-between overflow-hidden text-slate-600">
+              <div className="p-6 grid grid-cols-3 gap-6">
                 {activeMenu === "products" && (
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Bot className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">DevCanvas Assistant</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Your personal AI builder</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">DevCanvas Assistant</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Your personal AI builder</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/chat" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Proactive Suggestions</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Architecture Verification</Link>
-                        <Link to="/app/database" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Database Schema Optimizer</Link>
-                        <Link to="/app/chat" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Logic Code Generation</Link>
+                        <Link to="/app/chat" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Proactive Suggestions</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Architecture Verification</Link>
+                        <Link to="/app/database" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Database Schema Optimizer</Link>
+                        <Link to="/app/chat" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Logic Code Generation</Link>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Sparkles className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">DevCanvas Agents</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Build and orchestrate blueprints</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">DevCanvas Agents</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Build and orchestrate blueprints</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/database" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Schema Architect</Link>
-                        <Link to="/app/api-generator" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Route Spec Optimizer</Link>
-                        <Link to="/app/security" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Security Policy Builder</Link>
-                        <Link to="/app/deployment" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Docker Compose Specs</Link>
+                        <Link to="/app/database" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Schema Architect</Link>
+                        <Link to="/app/api-generator" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Route Spec Optimizer</Link>
+                        <Link to="/app/security" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Security Policy Builder</Link>
+                        <Link to="/app/deployment" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Docker Compose Specs</Link>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Boxes className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Enterprise Context</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Context for it all</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Enterprise Context</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Context for it all</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/workspace" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Global Search Specs</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Interactive Simulations</Link>
-                        <Link to="/app/repo" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Live Execution Trace</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-normal text-neutral-400 hover:text-emerald-400 transition-colors font-sans">Cost Estimation Reports</Link>
+                        <Link to="/app/workspace" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Global Search Specs</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Interactive Simulations</Link>
+                        <Link to="/app/repo" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Live Execution Trace</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Cost Estimation Reports</Link>
                       </div>
                     </div>
                   </>
@@ -670,49 +649,40 @@ export function Topbar() {
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <BookOpen className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Documentation</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Complete manuals &amp; guides</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Documentation</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Complete manuals &amp; guides</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">Getting Started Guide</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">CLI Integration Guide</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">Deployment Playbooks</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Getting Started Guide</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">CLI Integration Guide</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Deployment Playbooks</a>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Boxes className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Integrations</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Connect your workflows</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Integrations</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Connect your workflows</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">GitHub Actions Setup</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">GitLab CI Templates</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans">Slack Webhooks Setup</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">GitHub Actions Setup</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">GitLab CI Templates</a>
+                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Slack Webhooks Setup</a>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <HelpCircle className="h-5 w-5 text-indigo-400 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Support &amp; Learning</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">We are here to help</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Support &amp; Learning</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">We are here to help</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans font-sans">Interactive Tutorials</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans font-sans">Video Walkthroughs</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-indigo-500 transition-colors font-sans font-sans">Help Support Desk</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Interactive Tutorials</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Video Walkthroughs</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Help Support Desk</Link>
                       </div>
                     </div>
                   </>
@@ -722,49 +692,40 @@ export function Topbar() {
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Sparkles className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">About DevCanvas</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Empowering developers</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">About DevCanvas</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Empowering developers</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Our Mission &amp; Values</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Leadership Team</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Press &amp; Media Kit</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Our Mission &amp; Values</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Leadership Team</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Press &amp; Media Kit</Link>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Bot className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Careers</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Shape future of AI engineering</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Careers</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Shape future of AI engineering</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Open Positions</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Working Culture</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Internships Program</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Open Positions</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Working Culture</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Internships Program</Link>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="flex items-start gap-2.5 pb-2.5 border-b border-white/[0.06]">
-                        <Settings className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-[15px] font-medium text-white leading-none font-sans tracking-normal">Legal &amp; Terms</h4>
-                          <span className="text-[13px] text-neutral-400 mt-1.5 block leading-normal font-sans">Policies and trust details</span>
-                        </div>
+                      <div className="pb-2.5 border-b border-slate-100">
+                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Legal &amp; Terms</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Policies and trust details</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Privacy Policy</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Terms of Service</Link>
-                        <Link to="/app/support" className="block text-[13px] font-normal text-neutral-400 hover:text-amber-500 transition-colors font-sans">Security Overview</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Privacy Policy</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Terms of Service</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Security Overview</Link>
                       </div>
                     </div>
                   </>
@@ -772,22 +733,19 @@ export function Topbar() {
               </div>
 
               {/* Footer bar */}
-              <div className="bg-white/[0.04] border-t border-white/[0.06] px-5.5 py-3.5 flex items-center justify-between text-xs text-neutral-400">
+              <div className="bg-[#F6F7F9] border-t border-slate-100 px-6 py-3.5 flex items-center justify-between text-xs text-slate-500">
                 {activeMenu === "products" && (
-                  <Link to="/app/workspace" className="flex items-center gap-1.5 font-semibold text-neutral-200 hover:text-emerald-400 transition-colors font-sans">
-                    <Plus className="h-4 w-4 text-neutral-500" />
+                  <Link to="/app/workspace" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
                     Install DevCanvas CLI &amp; API Plugins &rarr;
                   </Link>
                 )}
                 {activeMenu === "resources" && (
-                  <a href="https://discord.com" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-semibold text-neutral-200 hover:text-indigo-500 transition-colors font-sans font-sans">
-                    <MessageSquare className="h-4 w-4 text-neutral-500" />
+                  <a href="https://discord.com" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
                     Join our Discord developer community lounge &rarr;
                   </a>
                 )}
                 {activeMenu === "company" && (
-                  <Link to="/app/support" className="flex items-center gap-1.5 font-semibold text-neutral-200 hover:text-amber-400 transition-colors font-sans">
-                    <Check className="h-4 w-4 text-neutral-500" />
+                  <Link to="/app/support" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
                     Check our real-time system operations status page &rarr;
                   </Link>
                 )}

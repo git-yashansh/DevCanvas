@@ -71,7 +71,7 @@ export function useRealtimeNotifications() {
             );
           } else if (payload.eventType === "DELETE") {
             const oldId = payload.old.id;
-            setNotifications((prev) => prev.filter((n) => n.id !== oldId));
+            setNotifications((prev) => prev.filter((n) => n.id !== oldId));  
           }
         }
       )

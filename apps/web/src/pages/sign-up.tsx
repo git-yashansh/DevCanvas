@@ -9,11 +9,12 @@ import { useAuth } from "@/lib/auth-context";
 import { VerifyEmailPage } from "@/pages/verify-email";
 import Silk from "@/components/ui/Silk";
 import logoImg from "../logo.png";
+import { SEO } from "@/components/seo";
 
 const schema = z.object({
   fullName: z.string().min(2, "Enter your full name."),
   email: z.string().email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  password: z.string().min(6, "Password must be at least 6 characters."),
   repeatPassword: z.string(),
 }).refine((data) => data.password === data.repeatPassword, {
   message: "Passwords do not match.",
@@ -104,6 +105,7 @@ export function SignUpPage() {
 
   return (
     <div className="min-h-screen lg:h-screen w-screen text-white flex flex-col font-sans overflow-y-auto lg:overflow-hidden relative selection:bg-emerald-500/30">
+      <SEO title="Sign Up" noindex={true} />
       {/* Silk Animated Background (More visible with color #0e1b2e and noiseIntensity 0.8) */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Silk speed={1.5} scale={1.2} color="#0e1b2e" noiseIntensity={0.8} />

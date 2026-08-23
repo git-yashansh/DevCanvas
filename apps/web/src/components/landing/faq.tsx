@@ -56,17 +56,19 @@ export function FAQ() {
                   "overflow-hidden rounded-2xl border backdrop-blur-xl shadow-xl transition-all duration-200",
                   isOpen ? "border-indigo-500/40 bg-[#0c0a1d]/90" : "border-white/12 bg-[#090715]/85 hover:border-white/20",
                 )}>
-                <button
-                  onClick={() => setOpen(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
-                  aria-expanded={isOpen}
-                >
-                  <span className="text-sm font-semibold text-white/90">{faq.question}</span>
-                  <ChevronDown className={cn(
-                    "h-4 w-4 shrink-0 text-white/40 transition-transform duration-200",
-                    isOpen && "rotate-180 text-indigo-400",
-                  )} />
-                </button>
+                <h3 className="m-0">
+                  <button
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="flex w-full items-center justify-between px-6 py-5 text-left text-base font-semibold text-white focus:outline-none">
+                    <span>{faq.question}</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-white/40 transition-transform duration-200",
+                        isOpen ? "rotate-180 text-white/80" : "",
+                      )}
+                    />
+                  </button>
+                </h3>
                 <AnimatePresence initial={false}>
                   {isOpen ? (
                     <motion.div
