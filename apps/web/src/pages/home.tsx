@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { motion, useMotionValue, useTransform, useSpring } from "framer-motion";
 import LineWaves from "@/components/ui/LineWaves";
+import TrueFocus from "@/components/ui/TrueFocus";
+import LetterGlitch from "@/components/ui/LetterGlitch";
 import {
   Sparkles,
   Plus,
@@ -428,10 +430,10 @@ interface PremiumToolCardProps {
   title: string;
   desc: string;
   icon: React.ComponentType<any>;
-  badge: string;
-  status: string;
-  features: string[];
+  path: string;
   gradientTheme: typeof GRADIENT_THEMES.indigo;
+  videoUrl?: string;
+  imageUrl?: string;
   actionText?: string;
 }
 
@@ -439,42 +441,17 @@ export const PremiumToolCard = React.memo(({
   title,
   desc,
   icon: Icon,
-  badge,
-  status,
-  features,
+  path,
   gradientTheme,
-  actionText = "Explore Tool"
+  videoUrl,
+  imageUrl,
+  actionText = "Learn more"
 }: PremiumToolCardProps) => {
-  const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
-
-  const mouseX = useMotionValue(0.5);
-  const mouseY = useMotionValue(0.5);
-
-  const rotateX = useTransform(mouseY, [0, 1], [6, -6]);
-  const rotateY = useTransform(mouseX, [0, 1], [-6, 6]);
-
-  const springConfig = { damping: 25, stiffness: 250, mass: 0.5 };
-  const rotateXSpring = useSpring(rotateX, springConfig);
-  const rotateYSpring = useSpring(rotateY, springConfig);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const xVal = (e.clientX - rect.left) / width;
-    const yVal = (e.clientY - rect.top) / height;
-
-    mouseX.set(xVal);
-    mouseY.set(yVal);
-  }, [mouseX, mouseY]);
 
   const handleMouseLeave = useCallback(() => {
     setIsHovered(false);
-    mouseX.set(0.5);
-    mouseY.set(0.5);
-  }, [mouseX, mouseY]);
+  }, []);
 
   const handleMouseEnter = useCallback(() => {
     setIsHovered(true);
@@ -482,126 +459,92 @@ export const PremiumToolCard = React.memo(({
 
   return (
     <motion.div
-      ref={cardRef}
-      className="relative rounded-[28px] overflow-hidden flex flex-col h-full min-h-[420px] w-full border border-white/[0.04] bg-neutral-950/80 backdrop-blur-md"
+      className="relative rounded-[28px] overflow-hidden flex flex-col h-full min-h-[440px] w-full border border-white/[0.1] bg-white/[0.05] backdrop-blur-md transition-colors duration-300"
       style={{
-        transformStyle: "preserve-3d",
         boxShadow: isHovered 
           ? `0 20px 40px -15px rgba(0, 0, 0, 0.7), 0 0 50px -10px ${gradientTheme.borderGlow}`
           : "0 10px 30px -15px rgba(0, 0, 0, 0.5)",
-        background: gradientTheme.bgGradient,
-        rotateX: rotateXSpring,
-        rotateY: rotateYSpring,
       }}
       initial={{ y: 0 }}
       animate={{
-        y: isHovered ? -6 : 0,
-        perspective: 1000,
-        borderColor: isHovered ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.04)",
-      }}
-      transition={{
-        type: "spring",
-        stiffness: 300,
-        damping: 20
+        y: isHovered ? -5 : 0,
+        borderColor: isHovered ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.1)",
+        backgroundColor: isHovered ? "rgba(255, 255, 255, 0.09)" : "rgba(255, 255, 255, 0.05)",
       }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onMouseMove={handleMouseMove}
     >
-      {/* Soft Ambient Radial Glow Backdrop */}
-      <motion.div
-        className="absolute inset-0 z-0 opacity-40 pointer-events-none"
+      {/* Dev Grid background overlay */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none z-0" />
+
+      {/* Ambient bottom glow overlay matching the screenshot */}
+      <motion.div 
+        className="absolute inset-x-0 bottom-0 h-48 pointer-events-none z-0 transition-opacity"
         style={{
-          background: `radial-gradient(circle at 50% 50%, ${gradientTheme.glowColor} 0%, transparent 60%)`,
+          background: `radial-gradient(circle at 50% 120%, ${gradientTheme.borderGlow.replace("0.3", "0.55")}, ${gradientTheme.glowColor} 25%, transparent 70%)`,
         }}
         animate={{
-          opacity: isHovered ? 0.6 : 0.4,
+          opacity: isHovered ? 0.95 : 0.65,
         }}
       />
 
-      {/* Noise overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.15] mix-blend-overlay z-10 pointer-events-none"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
-        }}
-      />
+      {/* Sheen reflection overlay */}
+      <div className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-br from-white/[0.02] via-transparent to-white/[0.01]" />
 
-      {/* Glass sheen highlight reflection overlay */}
-      <motion.div
-        className="absolute inset-0 z-20 pointer-events-none"
-        style={{
-          background: `linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.02) 100%)`,
-        }}
-        animate={{
-          opacity: isHovered ? 1 : 0.6,
-        }}
-      />
-
-      {/* Content wrapper */}
-      <div className="relative z-30 p-6 flex flex-col h-full flex-grow select-none">
+      {/* Content Layout */}
+      <div className="relative z-25 p-6 flex flex-col h-full flex-grow select-none text-left">
         
-        {/* Header row: Badge + Status */}
-        <div className="flex items-center justify-between mb-5">
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${gradientTheme.badgeBg}`}>
-            {badge}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <span className={`w-1.5 h-1.5 rounded-full ${gradientTheme.statusDot} animate-pulse`} />
-            <span className="text-[10px] text-neutral-400 font-medium tracking-wide uppercase">{status}</span>
+        {/* Sleek rounded video loop or image preview */}
+        {videoUrl || imageUrl ? (
+          <div className="relative w-full h-[150px] rounded-2xl overflow-hidden border border-white/10 bg-black/40 mb-5 shrink-0 shadow-lg group/video transition-all">
+            {videoUrl ? (
+              <video
+                src={videoUrl}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+              />
+            ) : (
+              <img
+                src={imageUrl}
+                alt={title}
+                className="w-full h-full object-cover opacity-75 hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+            
+            {/* Absolute badge overlay for the icon */}
+            <div className="absolute top-3 left-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-neutral-950/85 text-white backdrop-blur-sm shadow-md">
+              <Icon className="h-4 w-4" />
+            </div>
           </div>
-        </div>
+        ) : (
+          /* Circle Icon Fallback */
+          <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-white">
+            <Icon className="h-5 w-5" />
+          </div>
+        )}
 
-        {/* Icon & Title Row */}
-        <div className="flex items-center gap-4 mb-4">
-          <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${gradientTheme.iconBg} border border-white/5 flex items-center justify-center shadow-inner`}>
-            <Icon className={`w-5 h-5 ${gradientTheme.themeColor}`} />
-          </div>
-          <div>
-            <h3 className="text-[15px] font-bold text-white tracking-tight leading-none mb-1">
-              {title}
-            </h3>
-            <p className="text-[10px] text-neutral-500 font-medium font-mono uppercase tracking-wider">
-              DevCanvas Tool
-            </p>
-          </div>
-        </div>
+        {/* Heading title */}
+        <h3 className={cn("font-heading text-2xl font-bold tracking-tight text-white leading-tight", (videoUrl || imageUrl) ? "mt-1" : "mt-8")}>
+          {title}
+        </h3>
 
-        {/* Description */}
-        <p className="text-xs text-neutral-450 leading-relaxed font-light mb-5">
+        {/* Description body */}
+        <p className="mt-3 text-sm leading-relaxed text-white/60 font-light flex-grow">
           {desc}
         </p>
 
-        {/* Divider */}
-        <div className="h-[1px] w-full bg-white/[0.05] mb-5" />
-
-        {/* Feature bullets */}
-        <div className="space-y-2.5 mb-6 flex-grow">
-          {features.map((feat, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div className="p-0.5 rounded-full bg-white/5 border border-white/5">
-                <Check className={`w-2.5 h-2.5 ${gradientTheme.themeColor}`} />
-              </div>
-              <span className="text-xs text-neutral-400 font-light truncate">{feat}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Bottom CTA Area */}
-        <div className="mt-auto pt-4 flex items-center justify-between">
-          <span className="text-xs text-white font-medium">
-            {actionText}
-          </span>
-          <motion.div
-            className="w-8 h-8 rounded-full bg-white/5 border border-white/5 flex items-center justify-center"
-            animate={{
-              x: isHovered ? 4 : 0,
-              backgroundColor: isHovered ? "rgba(255, 255, 255, 0.1)" : "rgba(255, 255, 255, 0.05)"
-            }}
-            transition={{ type: "spring", stiffness: 200, damping: 15 }}
+        {/* Learn More link wrapper */}
+        <div className="mt-8 pt-4">
+          <Link
+            to={path}
+            className="inline-block text-sm font-semibold text-white underline underline-offset-4 hover:text-indigo-300 transition-colors"
           >
-            <ArrowRight className={`w-3.5 h-3.5 ${gradientTheme.themeColor}`} />
-          </motion.div>
+            {actionText}
+          </Link>
         </div>
       </div>
     </motion.div>
@@ -615,75 +558,65 @@ const AI_TOOLS_DATA = [
     title: "AI Chat",
     desc: "Context-aware conversational coder that designs and modifies codebase components interactively.",
     icon: MessageSquare,
-    badge: "Core",
-    status: "Active",
-    features: ["Project context syncing", "Multi-file operations", "Session persistency"],
-    theme: GRADIENT_THEMES.indigo
+    path: "/app/chat",
+    theme: GRADIENT_THEMES.indigo,
+    image: "/ai_chat_preview.png"
   },
   {
     title: "Code Review",
     desc: "Automatic verification of security flaws, performance degradation, and style guide deviations.",
     icon: FileSearch,
-    badge: "Auditing",
-    status: "Stable",
-    features: ["PR auto-checks", "Vulnerability scans", "Linter rules matching"],
-    theme: GRADIENT_THEMES.purple
+    path: "/app/repo",
+    theme: GRADIENT_THEMES.purple,
+    image: "/code_review_preview.jpg"
   },
   {
     title: "SQL Generator",
     desc: "Translate normal descriptions into highly optimized query statements and Postgres structures.",
     icon: Database,
-    badge: "Data",
-    status: "Stable",
-    features: ["Text-to-SQL compile", "Composite index mapping", "Migration script output"],
-    theme: GRADIENT_THEMES.blue
+    path: "/app/database",
+    theme: GRADIENT_THEMES.blue,
+    image: "/sql_generator_preview.jpg"
   },
   {
     title: "Security Scanner",
     desc: "Scan codebase contents to identify leaked configuration secrets, credentials, and dependency CVEs.",
     icon: ShieldCheck,
-    badge: "SecOps",
-    status: "Secure",
-    features: ["Secret leakage alert", "CVE dependency audit", "OWASP standard check"],
-    theme: GRADIENT_THEMES.emerald
+    path: "/app/security",
+    theme: GRADIENT_THEMES.emerald,
+    image: "/security_scanner_preview.jpg"
   },
-  
-  
   {
     title: "Documentation",
     desc: "Instantly create detailed readmes, API reference endpoints, and code blocks explanations.",
     icon: BookOpen,
-    badge: "Docs",
-    status: "Updated",
-    features: ["JSDoc auto-generation", "Markdown exports", "Symbol descriptions"],
-    theme: GRADIENT_THEMES.pink
+    path: "/app/documentation",
+    theme: GRADIENT_THEMES.pink,
+    image: "/documentation_preview.jpg"
   },
   {
     title: "Performance",
     desc: "Inspect client-side bundles, frame render times, and serverless response latency distributions.",
     icon: Activity,
-    badge: "Insights",
-    status: "New",
-    features: ["Core Web Vitals scores", "Bundle sizes alerts", "Trace analytics graphs"],
-    theme: GRADIENT_THEMES.sky
+    path: "/app/repo",
+    theme: GRADIENT_THEMES.sky,
+    image: "/performance_preview.png"
   },
   {
     title: "Deployment",
     desc: "Configure serverless mapping, edge CDN distribution routes, and target pipeline staging.",
     icon: Rocket,
-    badge: "DevOps",
-    status: "Active",
-    features: ["CI/CD automated trigger", "Staging branch preview", "Failover routing"],
-    theme: GRADIENT_THEMES.violet
+    path: "/app/deployment",
+    theme: GRADIENT_THEMES.violet,
+    image: "/deployment_preview.png"
   },
   {
     title: "Prompt Optimizer",
     desc: "Compress natural language tokens, structure system instructions, and design few-shot test cases.",
     icon: Wand2,
-    badge: "Meta-AI",
-    status: "Updated",
-    features: ["Token cost reduction", "Few-shot templates selector", "Model target tuning"],
-    theme: GRADIENT_THEMES.amber
+    path: "/app/chat",
+    theme: GRADIENT_THEMES.amber,
+    image: "/prompt_optimizer_preview.png"
   }
 ];
 
@@ -1000,6 +933,16 @@ export function HomePage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setUploadedFile(e.target.files[0]);
+    }
+  };
+
   // --- Dynamic Typing Placeholder Effect ---
   const placeholderSentences = [
     "A multi-tenant SaaS platform with custom subscription plans...",
@@ -1012,6 +955,7 @@ export function HomePage() {
   const [sentenceIdx, setSentenceIdx] = useState(0);
   const [charIdx, setCharIdx] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [promptOffset, setPromptOffset] = useState(0);
 
   useEffect(() => {
     let timer: any;
@@ -1061,15 +1005,18 @@ export function HomePage() {
     const name =
       customName ||
       (promptText.trim().split(" ").slice(0, 3).join(" ") || "New Project");
-    const desc = customDesc || promptText.trim();
+    let desc = customDesc || promptText.trim();
+    if (uploadedFile) {
+      desc += `\n\n[Context from uploaded file: ${uploadedFile.name}]`;
+    }
 
-    if (!desc) return;
+    if (!desc && !uploadedFile) return;
 
     setIsGenerating(true);
     try {
       const newProj = await createProjectMutation.mutateAsync({
         name,
-        description: desc || "Pre-configured project template.",
+        description: desc || `Pre-configured project template for ${uploadedFile?.name || "Uploaded spec"}.`,
         tags: customTags || ["AI SaaS", "API Spec", "Web Framework"],
       });
       navigate(`/app/projects/${newProj.id}`);
@@ -1080,7 +1027,7 @@ export function HomePage() {
     }
   };
 
-  const examplePrompts = [
+  const ALL_EXAMPLE_PROMPTS = [
     {
       label: "SaaS Platform",
       prompt:
@@ -1111,13 +1058,56 @@ export function HomePage() {
         "An enterprise CRM with pipeline deal boards, lead scoring mechanisms, and team collaboration logs.",
       icon: Boxes,
     },
+    {
+      label: "Blog Engine",
+      prompt:
+        "A high-performance markdown blogging engine with dynamic routing, comments, and analytics dashboard.",
+      icon: FileText,
+    },
+    {
+      label: "Real-time Chat",
+      prompt:
+        "A collaborative real-time chat application with group channels, message search, and push notifications.",
+      icon: MessageSquare,
+    },
+    {
+      label: "Job Board",
+      prompt:
+        "A specialized developer job board with search filters, resume uploads, and employer application portals.",
+      icon: Laptop,
+    },
+    {
+      label: "API Gateway",
+      prompt:
+        "A lightweight developer API gateway routing HTTP traffic with rate-limiting, key validation, and telemetry.",
+      icon: Server,
+    },
+    {
+      label: "Cloud Storage",
+      prompt:
+        "A secure cloud storage manager with file uploads, chunked downloads, directory structures, and shared links.",
+      icon: Cloud,
+    }
   ];
+
+  const examplePrompts = React.useMemo(() => {
+    const subset = [];
+    for (let i = 0; i < 5; i++) {
+      const idx = (promptOffset + i) % ALL_EXAMPLE_PROMPTS.length;
+      subset.push(ALL_EXAMPLE_PROMPTS[idx]);
+    }
+    return subset;
+  }, [promptOffset]);
+
+  const handleMoreIdeas = () => {
+    setPromptOffset((prev) => (prev + 5) % ALL_EXAMPLE_PROMPTS.length);
+  };
 
   const navLinks = ["About", "Services", "Journal", "Contact"];
 
   return (
     <>
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0a0608] text-white font-inter select-none">
+    <div className="relative min-h-screen w-full overflow-x-hidden no-scrollbar bg-[#0a0608] text-white font-inter select-none">
       {/* ── 1. Background Video ── */}
       <video
         autoPlay
@@ -1150,7 +1140,15 @@ export function HomePage() {
           <div className="absolute -inset-6 bg-gradient-to-r from-amber-500/25 via-pink-500/30 to-indigo-500/30 rounded-3xl blur-2xl opacity-75 pointer-events-none z-[-1]" />
           
           <div className="search-container-gradient">
-            <div className="search-container-inner px-5 pt-5 pb-4 bg-[#0d1117]/90 backdrop-blur-md rounded-xl border border-white/10 shadow-2xl">
+            <div className="search-container-inner px-5 pt-5 pb-4 bg-[#0d1117]/90 backdrop-blur-md rounded-xl border border-white/10 shadow-2xl relative">
+              {/* Hidden file input */}
+              <input 
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+              />
+
               {/* Textarea */}
               <textarea
                 ref={textareaRef}
@@ -1161,41 +1159,113 @@ export function HomePage() {
                 className="w-full bg-transparent border-none outline-none text-[18px] font-normal text-white placeholder-white/40 resize-none min-h-[60px] max-h-[250px] font-sans leading-relaxed focus:ring-0 focus:outline-none"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleStartGeneration();
+                     e.preventDefault();
+                     handleStartGeneration();
                   }
                 }}
               />
 
+              {/* Uploaded File Badge */}
+              {uploadedFile && (
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-xs w-max mb-3 mt-1 shadow-[0_0_15px_rgba(99,102,241,0.15)] animate-fade-in">
+                  <FileText className="h-3.5 w-3.5 text-indigo-400" />
+                  <span className="font-medium max-w-[180px] truncate">{uploadedFile.name}</span>
+                  <button 
+                    onClick={() => setUploadedFile(null)} 
+                    className="hover:text-white ml-1.5 text-indigo-400 font-bold text-sm cursor-pointer select-none transition-colors"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
               {/* Bottom Action Row */}
-              <div className="flex items-center justify-between mt-3">
+              <div className="flex items-center justify-between mt-3 relative">
                 {/* Left: Plus */}
                 <div className="flex items-center gap-2">
-                  <button className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center transition-all cursor-pointer">
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-95"
+                    title="Upload Specification File"
+                  >
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
 
                 {/* Right: Create + Options */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 relative">
                   <button
-                    disabled={isGenerating || !promptText.trim()}
+                    disabled={isGenerating || (!promptText.trim() && !uploadedFile)}
                     onClick={() => handleStartGeneration()}
-                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white text-sm font-medium transition-all cursor-pointer select-none border border-white/10"
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-medium transition-all cursor-pointer select-none border border-white/10 active:scale-95"
                   >
                     <Sparkles
                       className={cn(
                         "h-3.5 w-3.5",
-                        promptText.trim() ? "text-violet-400" : "text-neutral-400"
+                        (promptText.trim() || uploadedFile) ? "text-violet-400 animate-pulse" : "text-neutral-400"
                       )}
                     />
                     <span>Create</span>
                   </button>
-                  <button className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white flex items-center justify-center transition-all cursor-pointer">
+                  <button 
+                    onClick={() => setOptionsMenuOpen(!optionsMenuOpen)}
+                    className={cn(
+                      "h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer active:scale-95",
+                      optionsMenuOpen ? "bg-white/20 text-white" : "bg-white/10 hover:bg-white/20 text-neutral-300 hover:text-white"
+                    )}
+                  >
                     <span className="text-[13px] font-bold tracking-wide select-none">
                       ···
                     </span>
                   </button>
+
+                  {/* Advanced Dropdown Options Menu */}
+                  {optionsMenuOpen && (
+                    <div className="absolute right-0 bottom-11 w-64 bg-[#0d1117] border border-white/10 rounded-xl shadow-2xl p-1.5 z-30 flex flex-col gap-0.5 text-left animate-fade-in backdrop-blur-md">
+                      <button 
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          navigate("/app/repo-analyzer");
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <FileSearch className="h-3.5 w-3.5 text-indigo-400" />
+                        <span>Analyze Existing Repo</span>
+                      </button>
+                      <button 
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          updatePromptText("An API spec for an e-commerce platform using Next.js, FastAPI, and PostgreSQL...");
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <Cpu className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Load Preset Tech Stack</span>
+                      </button>
+                      <button 
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          fileInputRef.current?.click();
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <Database className="h-3.5 w-3.5 text-amber-400" />
+                        <span>Import Schema / API Spec</span>
+                      </button>
+                      <div className="h-px bg-white/5 my-1" />
+                      <button 
+                        onClick={() => {
+                          setOptionsMenuOpen(false);
+                          setPromptText("");
+                          setUploadedFile(null);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-red-400 hover:text-red-300 hover:bg-red-500/5 rounded-lg flex items-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5 rotate-45 text-red-500" />
+                        <span>Reset Canvas Inputs</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1217,7 +1287,10 @@ export function HomePage() {
               </button>
             );
           })}
-          <button className="flex items-center gap-0.5 text-indigo-300 hover:text-white font-semibold px-2 py-1.5 transition-colors cursor-pointer">
+          <button 
+            onClick={handleMoreIdeas}
+            className="flex items-center gap-0.5 text-indigo-300 hover:text-white font-semibold px-2 py-1.5 transition-colors cursor-pointer select-none active:scale-95"
+          >
             <span>More ideas</span>
             <ChevronRight className="h-3 w-3" />
           </button>
@@ -1236,133 +1309,150 @@ export function HomePage() {
       </div>
 
       <div className="relative z-10 w-full space-y-32 pt-20">
-        
-        {/* SECTION 1: AI GENERATORS */}
-        <section className="relative max-w-6xl mx-auto px-8 py-16 rounded-[32px] overflow-hidden border border-white/[0.05] bg-neutral-950/40 backdrop-blur-md">
-          {/* Background LineWaves overlay */}
-          <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
-            <LineWaves
-              speed={0.2}
-              innerLineCount={28}
-              outerLineCount={32}
-              warpIntensity={0.8}
-              rotation={-35}
-              edgeFadeWidth={0.1}
-              colorCycleSpeed={0.5}
-              brightness={0.15}
-              color1="#3b82f6"
-              color2="#8b5cf6"
-              color3="#ffffff"
-              enableMouseInteraction={true}
-              mouseInfluence={1.5}
+        {/* TRUSTED BY COMPANY LOGO MARQUEE */}
+        <div className="w-full py-6 border-b border-white/5 bg-black/20 backdrop-blur-md relative z-20 -mt-20 mb-8">
+          <div className="max-w-[1400px] mx-auto px-6 lg:px-10 flex flex-col md:flex-row items-center gap-6 md:gap-16">
+            <span className="text-white/30 text-[10px] tracking-[0.25em] font-semibold uppercase shrink-0">
+              Trusted by industry leaders
+            </span>
+            <div className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]">
+              <div className="flex gap-16 animate-marquee-scroll py-1">
+                {['Stripe', 'Vercel', 'Supabase', 'Linear', 'HashiCorp', 'Clerk', 'Resend', 'Retool', 'Google', 'Amazon', 'Meta', 'Netflix'].map((company, idx) => (
+                  <span key={`comp-1-${idx}`} className="text-white/40 hover:text-white/85 transition-colors text-xs font-semibold tracking-widest uppercase shrink-0 cursor-pointer flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 opacity-60 animate-pulse" />
+                    {company}
+                  </span>
+                ))}
+                {['Stripe', 'Vercel', 'Supabase', 'Linear', 'HashiCorp', 'Clerk', 'Resend', 'Retool', 'Google', 'Amazon', 'Meta', 'Netflix'].map((company, idx) => (
+                  <span key={`comp-2-${idx}`} className="text-white/40 hover:text-white/85 transition-colors text-xs font-semibold tracking-widest uppercase shrink-0 cursor-pointer flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 opacity-60 animate-pulse" />
+                    {company}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION 2: AI TOOLS */}
+        <section className="relative w-full border-y border-white/5 bg-neutral-950/10 py-20 overflow-hidden shadow-[inset_0_10px_30px_rgba(0,0,0,0.3)]">
+          {/* Dotted background pattern */}
+          <div className="absolute inset-0 z-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1.5px,transparent_1.5px)] [background-size:24px_24px] pointer-events-none opacity-85" />
+          
+          <div className="max-w-[1400px] mx-auto px-6 lg:px-10 relative z-10">
+            <div className="text-center mb-16">
+              <div className="text-3xl md:text-6xl font-instrument italic font-semibold text-white mb-5 text-glow flex justify-center">
+                <TrueFocus 
+                  sentence="DevAI Engineering Suite"
+                  manualMode={false}
+                  blurAmount={4}
+                  borderColor="#10b981"
+                  glowColor="rgba(16, 185, 129, 0.45)"
+                  animationDuration={0.6}
+                  pauseBetweenAnimations={1.0}
+                />
+              </div>
+              <p className="text-white/60 max-w-2xl mx-auto text-lg">
+                Build faster with intelligent AI tools designed to architect, generate production-ready software—all from one unified workspace.
+              </p>
+            </div>
+            <div className="relative w-full overflow-hidden py-6 [mask-image:linear-gradient(to_right,transparent_0%,black_8%,black_92%,transparent_100%)]">
+              <div className="animate-marquee-scroll flex gap-6 lg:gap-8">
+                {/* First loop */}
+                {AI_TOOLS_DATA.map((item, i) => (
+                  <div key={`tool-1-${i}`} className="w-[300px] md:w-[340px] shrink-0">
+                    <PremiumToolCard
+                      title={item.title}
+                      desc={item.desc}
+                      icon={item.icon}
+                      path={item.path}
+                      gradientTheme={item.theme}
+                      imageUrl={item.image}
+                      actionText="Learn more"
+                    />
+                  </div>
+                ))}
+                {/* Second loop for seamless repetition */}
+                {AI_TOOLS_DATA.map((item, i) => (
+                  <div key={`tool-2-${i}`} className="w-[300px] md:w-[340px] shrink-0">
+                    <PremiumToolCard
+                      title={item.title}
+                      desc={item.desc}
+                      icon={item.icon}
+                      path={item.path}
+                      gradientTheme={item.theme}
+                      imageUrl={item.image}
+                      actionText="Learn more"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: WHY DEVCANVAS */}
+        <section className="relative w-full border-y border-white/5 bg-neutral-950/60 py-24 overflow-hidden shadow-[inset_0_20px_50px_rgba(0,0,0,0.5)]">
+          {/* Background glitch effect taking full screen-width section */}
+          <div className="absolute inset-y-0 -left-[3%] -right-[3%] z-0 opacity-40 pointer-events-none">
+            <LetterGlitch
+              glitchSpeed={60}
+              centerVignette={true}
+              outerVignette={false}
+              smooth={true}
+              glitchColors={['#0f172a', '#1e293b', '#3b82f6']}
             />
           </div>
           
-          <div className="relative z-10">
+          <div className="max-w-[1400px] mx-auto px-6 lg:px-12 relative z-10">
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-5xl font-instrument italic font-semibold text-white mb-4 text-glow">
-                Ready to Explore Features Of DevCanvas AI Platform ?
+              <h2 className="text-3xl md:text-6xl font-instrument italic font-semibold text-white mb-4 text-glow">
+                Why Teams Choose DevCanvas?
               </h2>
               <p className="text-white/60 max-w-2xl mx-auto text-lg">
-                Purpose-built AI models trained to generate production-ready code, beautiful UI, and scalable architecture.
+                The ultimate platform for turning ideas into scalable, production-ready applications.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {[
-                { title: "AI App Builder", desc: "End-to-end full stack web apps", icon: MonitorSmartphone },
-                { title: "UI Generator", desc: "React & Tailwind components", icon: LayoutTemplate },
-                { title: "Database Generator", desc: "Postgres schemas & migrations", icon: Database },
-                { title: "API Generator", desc: "REST & GraphQL endpoints", icon: Code2 },
-                { title: "Architecture", desc: "System design & cloud infra", icon: Network },
-              ].map((item, i) => (
-                <GradientCard
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {WHY_DEVCANVAS_DATA.map((item, i) => (
+                <DevCanvasFeatureCard
                   key={i}
                   title={item.title}
                   desc={item.desc}
                   icon={item.icon}
-                  actionText="Quick Launch"
+                  theme={item.theme}
                 />
               ))}
             </div>
           </div>
         </section>
 
-        {/* SECTION 2: AI TOOLS */}
-        <section className="max-w-[1400px] mx-auto px-6 lg:px-10">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-6xl font-instrument italic font-semibold text-white mb-5 text-glow">
-              DevAI Engineering Suite
-            </h2>
-            <p className="text-white/60 max-w-2xl mx-auto text-lg">
-              Build faster with intelligent AI tools designed to architect, generate production-ready software—all from one unified workspace.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
-            {AI_TOOLS_DATA.map((item, i) => (
-              <PremiumToolCard
-                key={i}
-                title={item.title}
-                desc={item.desc}
-                icon={item.icon}
-                badge={item.badge}
-                status={item.status}
-                features={item.features}
-                gradientTheme={item.theme}
-                actionText="Explore Tool"
-              />
-            ))}
-          </div>
-        </section>
-
-        {/* SECTION 3: WHY DEVCANVAS */}
-        <section className="max-w-[1400px] mx-auto px-6 lg:px-12">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-6xl font-instrument italic font-semibold text-white mb-4 text-glow">
-              Why Teams Choose DevCanvas
-            </h2>
-            <p className="text-white/60 max-w-2xl mx-auto text-lg">
-              The ultimate platform for turning ideas into scalable, production-ready applications.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {WHY_DEVCANVAS_DATA.map((item, i) => (
-              <DevCanvasFeatureCard
-                key={i}
-                title={item.title}
-                desc={item.desc}
-                icon={item.icon}
-                theme={item.theme}
-              />
-            ))}
-          </div>
-        </section>
-
         {/* SECTION 4: FINAL CTA */}
-        <div className="max-w-[1400px] mx-auto px-6 lg:px-12 w-full pb-16">
-          <section className="relative rounded-[2.5rem] overflow-hidden bg-gradient-to-b from-[#090b10] via-[#07090c] to-[#050505] border border-white/10 p-8 md:p-16 flex flex-col lg:flex-row items-center justify-between gap-12 shadow-[0_0_80px_-20px_rgba(59,130,246,0.15)]">
-            {/* Background LineWaves overlay */}
-            <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
-              <LineWaves
-                speed={0.25}
-                innerLineCount={30}
-                outerLineCount={34}
-                warpIntensity={0.9}
-                rotation={-40}
-                edgeFadeWidth={0.0}
-                colorCycleSpeed={0.8}
-                brightness={0.2}
-                color1="#3b82f6"
-                color2="#06b6d4"
-                color3="#ffffff"
-                enableMouseInteraction={true}
-                mouseInfluence={1.8}
-              />
-            </div>
-            
-            {/* Dev Grid background overlay */}
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+        <section className="relative w-full border-t border-white/5 bg-gradient-to-b from-[#090b10] via-[#07090c] to-[#050505] py-24 overflow-hidden shadow-[inset_0_20px_50px_rgba(0,0,0,0.5),0_0_80px_-20px_rgba(59,130,246,0.15)]">
+          {/* Background LineWaves overlay */}
+          <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
+            <LineWaves
+              speed={0.25}
+              innerLineCount={30}
+              outerLineCount={34}
+              warpIntensity={0.9}
+              rotation={-40}
+              edgeFadeWidth={0.0}
+              colorCycleSpeed={0.8}
+              brightness={0.2}
+              color1="#3b82f6"
+              color2="#06b6d4"
+              color3="#ffffff"
+              enableMouseInteraction={true}
+              mouseInfluence={1.8}
+            />
+          </div>
+          
+          {/* Dev Grid background overlay */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
-            <div className="relative z-10 max-w-xl">
+          <div className="max-w-[1400px] mx-auto px-6 lg:px-12 w-full relative z-10 flex flex-col lg:flex-row items-center justify-between gap-12">
+            <div className="max-w-xl">
               <h2 className="text-4xl md:text-5xl font-instrument italic font-bold text-white mb-5 leading-[1.15] text-glow">
                 Ready to build something amazing?
               </h2>
@@ -1389,11 +1479,11 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="relative z-10 w-full lg:w-1/2 max-w-md">
+            <div className="relative z-10 w-full lg:w-1/2 max-w-md flex justify-center">
               <WorkspaceIllustration />
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
 
       </div>
     </div>

@@ -12,6 +12,7 @@ import { Footer } from "@/components/landing/footer";
 import { LandingBackground } from "@/components/landing/landing-background";
 import Beams from "@/components/landing/Beams";
 import PrismaticBurst from "@/components/landing/PrismaticBurst";
+import { SEO } from "@/components/seo";
 
 export function LandingPage() {
   useEffect(() => {
@@ -34,8 +35,26 @@ export function LandingPage() {
     };
   }, []);
 
+  // Set high-quality structured schema for the website homepage
+  const homepageSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "DevCanvas",
+    "url": "https://devcanvas.app",
+    "description": "DevCanvas is an AI Engineering Platform that transforms natural language requirements into production-ready software engineering assets.",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://devcanvas.app/search?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  };
+
   return (
     <div className="relative min-h-screen">
+      <SEO schema={homepageSchema} />
       <div className="fixed inset-0 z-0">
         <LandingBackground />
       </div>

@@ -670,7 +670,7 @@ export function RepoAnalyzerPage() {
                 disabled={generating}
               />
               <Button
-                variant="gradient"
+                variant="black"
                 onClick={handleAnalyze}
                 disabled={!repoUrl.trim() || generating}
                 className="shrink-0 font-semibold text-base h-11 px-6"

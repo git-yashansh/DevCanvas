@@ -643,7 +643,7 @@ export function NewProjectPage() {
               </label>
 
               <Button
-                variant="gradient"
+                variant="black"
                 onClick={handleCreateProjectSubmit}
                 disabled={!directPrompt.trim() || submitting}
                 className="flex items-center gap-2 text-xs"

@@ -320,12 +320,11 @@ export function ProjectDetailPage() {
     { id: "blueprint",  label: "Blueprint",  icon: Package },
     { id: "graph",      label: "Knowledge Graph", icon: Network },
     { id: "artifacts",  label: "Artifacts",  icon: FileText },
-    { id: "chat",       label: "AI Chat",    icon: MessageSquare },
     { id: "settings",   label: "Settings",   icon: Settings },
   ];
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-neutral-200 pb-16">
+    <div className="min-h-screen bg-[#09090B] text-neutral-200">
       {/* ── STICKY TOP ACTION BAR ──────────────────────────────── */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#09090B]/85 px-4 backdrop-blur-xl sm:px-8">
         <div className="flex items-center gap-3">
@@ -396,7 +395,7 @@ export function ProjectDetailPage() {
         {/* Main Workspace Column */}
         <div className="flex-1 min-w-0 mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           {/* Navigation Tabs */}
-          <div className="border-b border-white/[0.08] mb-6 overflow-x-auto">
+          <div className="border-b border-white/[0.08] mb-6 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             <nav className="flex gap-1 min-w-max">
               {tabs.map((t) => (
                 <button
@@ -436,7 +435,6 @@ export function ProjectDetailPage() {
           {tab === "blueprint"  && <BlueprintCenterTab project={project} />}
           {tab === "graph"      && <ProjectKnowledgeGraphTab project={project} />}
           {tab === "artifacts"  && <ArtifactsTab project={project} projectId={project.id} />}
-          {tab === "chat"       && <ChatPanel projectId={project.id} />}
           {tab === "settings"   && (
             <SettingsTab
               project={project}

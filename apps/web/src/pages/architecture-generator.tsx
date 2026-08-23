@@ -779,7 +779,7 @@ export function ArchitectureGeneratorPage() {
                 Press Cmd/Ctrl + Enter to generate
               </p>
               <Button
-                variant="gradient"
+                variant="black"
                 onClick={() => handleGenerate()}
                 disabled={!prompt.trim() || generating}
                 className="shrink-0 text-base font-semibold h-11 px-6"

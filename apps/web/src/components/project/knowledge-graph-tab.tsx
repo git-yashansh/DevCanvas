@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Network, Sparkles, Filter, Layers, Database, Code2, ShieldCheck, Rocket } from "lucide-react";
+import { Network, Sparkles, Layers, Database, Code2, ShieldCheck, Rocket } from "lucide-react";
 import { Badge } from "@ui/index";
 import type { Project } from "@types-pkg/index";
 import { cn } from "@utils/index";
@@ -19,12 +19,16 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
   // Synthesize relationship graph from actual project artifacts
   const nodes = useMemo(() => {
     const graphNodes: GraphNode[] = [];
-    const archServices = project.architecture?.services || [];
-    const dbTables = project.database_schema?.tables || [];
-    const apiEndpoints = project.api_spec?.endpoints || [];
+    
+    // Check if any specs are generated
+    const hasArch = project.architecture && Array.isArray(project.architecture.services) && project.architecture.services.length > 0;
+    const hasDb = project.database_schema && Array.isArray(project.database_schema.tables) && project.database_schema.tables.length > 0;
+    const hasApi = project.api_spec && Array.isArray(project.api_spec.endpoints) && project.api_spec.endpoints.length > 0;
+    const hasSec = project.security_report && Array.isArray(project.security_report.findings) && project.security_report.findings.length > 0;
+    const hasDeploy = project.deployment_plan && typeof project.deployment_plan.summary === "string";
 
-    // Fallback default nodes if artifacts aren't generated yet
-    if (!archServices.length && !dbTables.length && !apiEndpoints.length) {
+    // Fallback default nodes if absolutely nothing is generated yet
+    if (!hasArch && !hasDb && !hasApi && !hasSec && !hasDeploy) {
       return [
         { id: "svc-user", name: "User Service", category: "service", relatedIds: ["tbl-users", "ep-users", "sec-jwt", "dep-docker"], details: "Authentication & User Profile Management" },
         { id: "svc-order", name: "Order Service", category: "service", relatedIds: ["tbl-orders", "ep-orders", "dep-docker"], details: "Order Processing & Workflow Engine" },
@@ -37,52 +41,175 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
       ] as GraphNode[];
     }
 
-    // Dynamic generation from actual loaded project artifacts
-    archServices.forEach((svc: any) => {
-      const svcId = `svc-${svc.name?.toLowerCase().replace(/\s+/g, "-")}`;
-      graphNodes.push({
-        id: svcId,
-        name: `${svc.name || "Service"}`,
-        category: "service",
-        relatedIds: [],
-        details: svc.description || "Microservice architecture node",
+    // 1. ADD SERVICES
+    if (hasArch) {
+      project.architecture.services.forEach((svc: any) => {
+        const svcId = `svc-${svc.id || svc.name?.toLowerCase().replace(/\s+/g, "-")}`;
+        graphNodes.push({
+          id: svcId,
+          name: svc.name,
+          category: "service",
+          relatedIds: [],
+          details: `${svc.technology || "Service"} · ${svc.description || "Microservice node"}`,
+        });
       });
-    });
 
-    dbTables.forEach((tbl: any) => {
-      const tblId = `tbl-${tbl.name?.toLowerCase()}`;
-      const relatedSvcs = graphNodes.filter(n => n.category === "service" && tbl.name.toLowerCase().includes(n.name.toLowerCase().replace(/service|app/g, "").trim())).map(n => n.id);
+      // Link services together based on architectural connections
+      if (Array.isArray(project.architecture.connections)) {
+        project.architecture.connections.forEach((conn: any) => {
+          const fromId = `svc-${conn.from?.toLowerCase().replace(/\s+/g, "-")}`;
+          const toId = `svc-${conn.to?.toLowerCase().replace(/\s+/g, "-")}`;
+          const fromNode = graphNodes.find(n => n.id === fromId);
+          const toNode = graphNodes.find(n => n.id === toId);
+          if (fromNode && toNode) {
+            if (!fromNode.relatedIds.includes(toId)) fromNode.relatedIds.push(toId);
+            if (!toNode.relatedIds.includes(fromId)) toNode.relatedIds.push(fromId);
+          }
+        });
+      }
+    }
+
+    // 2. ADD DATABASE TABLES
+    if (hasDb) {
+      project.database_schema.tables.forEach((tbl: any) => {
+        const tblId = `tbl-${tbl.id || tbl.name?.toLowerCase()}`;
+        
+        // Link table to its service node by matching names
+        const relatedSvcs = graphNodes
+          .filter(n => n.category === "service" && (
+            tbl.name.toLowerCase().includes(n.name.toLowerCase().replace(/service|app/g, "").trim()) ||
+            n.name.toLowerCase().includes(tbl.name.toLowerCase())
+          ))
+          .map(n => n.id);
+
+        graphNodes.push({
+          id: tblId,
+          name: `${tbl.name} (DB)`,
+          category: "table",
+          relatedIds: relatedSvcs,
+          details: tbl.description || `PostgreSQL table with ${(tbl.columns || []).length} columns`,
+        });
+
+        // Link back from service to table
+        relatedSvcs.forEach(svcId => {
+          const sNode = graphNodes.find(n => n.id === svcId);
+          if (sNode && !sNode.relatedIds.includes(tblId)) sNode.relatedIds.push(tblId);
+        });
+      });
+
+      // Link tables together based on database relations (foreign keys)
+      if (Array.isArray(project.database_schema.relations)) {
+        project.database_schema.relations.forEach((rel: any) => {
+          const fromTbl = project.database_schema.tables.find((t: any) => t.id === rel.from || t.name === rel.from);
+          const toTbl = project.database_schema.tables.find((t: any) => t.id === rel.to || t.name === rel.to);
+          if (fromTbl && toTbl) {
+            const fromId = `tbl-${fromTbl.id || fromTbl.name?.toLowerCase()}`;
+            const toId = `tbl-${toTbl.id || toTbl.name?.toLowerCase()}`;
+            const fromNode = graphNodes.find(n => n.id === fromId);
+            const toNode = graphNodes.find(n => n.id === toId);
+            if (fromNode && toNode) {
+              if (!fromNode.relatedIds.includes(toId)) fromNode.relatedIds.push(toId);
+              if (!toNode.relatedIds.includes(fromId)) toNode.relatedIds.push(fromId);
+            }
+          }
+        });
+      }
+    }
+
+    // 3. ADD ENDPOINTS
+    if (hasApi) {
+      project.api_spec.endpoints.forEach((ep: any) => {
+        const epId = `ep-${ep.path?.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+        
+        // Link endpoint to table by checking matching entities in path
+        const matchedTable = hasDb ? project.database_schema.tables.find((t: any) => ep.path?.toLowerCase().includes(t.name?.toLowerCase())) : null;
+        const relatedIds = matchedTable ? [`tbl-${matchedTable.id || matchedTable.name?.toLowerCase()}`] : [];
+
+        // If service matches table's service, we also link it to endpoint
+        if (matchedTable) {
+          const tableNode = graphNodes.find(n => n.id === `tbl-${matchedTable.id || matchedTable.name?.toLowerCase()}`);
+          if (tableNode) {
+            tableNode.relatedIds.forEach(id => {
+              if (id.startsWith("svc-") && !relatedIds.includes(id)) {
+                relatedIds.push(id);
+              }
+            });
+          }
+        }
+
+        graphNodes.push({
+          id: epId,
+          name: `${ep.method || "GET"} ${ep.path}`,
+          category: "endpoint",
+          relatedIds: relatedIds,
+          details: ep.summary || "REST OpenAPI endpoint route",
+        });
+
+        // Link back from table to endpoint
+        if (matchedTable) {
+          const tNode = graphNodes.find(n => n.id === `tbl-${matchedTable.id || matchedTable.name?.toLowerCase()}`);
+          if (tNode && !tNode.relatedIds.includes(epId)) tNode.relatedIds.push(epId);
+        }
+      });
+    }
+
+    // 4. ADD SECURITY NODES
+    if (hasSec) {
+      project.security_report.findings.slice(0, 3).forEach((finding: any) => {
+        const secId = `sec-${finding.id || finding.title?.toLowerCase().replace(/\s+/g, "-")}`;
+        
+        // Link to service or endpoint if finding mentions them
+        const related = graphNodes
+          .filter(n => (n.category === "service" || n.category === "endpoint") && (
+            finding.description?.toLowerCase().includes(n.name.toLowerCase()) ||
+            finding.title?.toLowerCase().includes(n.name.toLowerCase())
+          ))
+          .map(n => n.id);
+
+        graphNodes.push({
+          id: secId,
+          name: finding.title,
+          category: "security",
+          relatedIds: related,
+          details: `OWASP ${finding.severity.toUpperCase()} finding`,
+        });
+
+        // Link back
+        related.forEach(nId => {
+          const node = graphNodes.find(n => n.id === nId);
+          if (node && !node.relatedIds.includes(secId)) node.relatedIds.push(secId);
+        });
+      });
+    } else if (project.security_report) {
+      // Default security node if report exists but empty findings
       graphNodes.push({
-        id: tblId,
-        name: `${tbl.name} (DB)`,
-        category: "table",
-        relatedIds: relatedSvcs,
-        details: `PostgreSQL table with ${(tbl.columns || []).length} columns`,
+        id: "sec-default",
+        name: `Security Shield: Grade ${project.security_report.grade || "A"}`,
+        category: "security",
+        relatedIds: graphNodes.filter(n => n.category === "service").map(n => n.id),
+        details: `Overall compliance score: ${project.security_report.score || 100}/100`,
+      });
+    }
+
+    // 5. ADD DEPLOYMENT PLAN
+    if (hasDeploy) {
+      const depId = "dep-prod-pipeline";
+      const targetServices = graphNodes.filter(n => n.category === "service").map(n => n.id);
+      
+      graphNodes.push({
+        id: depId,
+        name: "Docker Deployment Plan",
+        category: "deployment",
+        relatedIds: targetServices,
+        details: project.deployment_plan.summary?.slice(0, 80) || "Production Deployment Container Configuration",
       });
 
       // Link back
-      relatedSvcs.forEach(svcId => {
-        const sNode = graphNodes.find(n => n.id === svcId);
-        if (sNode && !sNode.relatedIds.includes(tblId)) sNode.relatedIds.push(tblId);
+      targetServices.forEach(sId => {
+        const node = graphNodes.find(n => n.id === sId);
+        if (node && !node.relatedIds.includes(depId)) node.relatedIds.push(depId);
       });
-    });
-
-    apiEndpoints.forEach((ep: any) => {
-      const epId = `ep-${ep.path?.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
-      const matchedTable = graphNodes.find(n => n.category === "table" && ep.path?.toLowerCase().includes(n.name.replace(" (DB)", "")));
-      const related = matchedTable ? [matchedTable.id] : [];
-      graphNodes.push({
-        id: epId,
-        name: `${ep.method || "GET"} ${ep.path || "/api"}`,
-        category: "endpoint",
-        relatedIds: related,
-        details: ep.summary || "REST OpenAPI endpoint route",
-      });
-
-      if (matchedTable && !matchedTable.relatedIds.includes(epId)) {
-        matchedTable.relatedIds.push(epId);
-      }
-    });
+    }
 
     return graphNodes;
   }, [project]);
@@ -147,6 +274,12 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
             <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-sky-500/10 text-sky-400 font-bold border border-sky-500/20">
               <Code2 className="h-3.5 w-3.5" /> Endpoints
             </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+              <ShieldCheck className="h-3.5 w-3.5" /> Security
+            </span>
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-orange-500/10 text-orange-400 font-bold border border-orange-500/20">
+              <Rocket className="h-3.5 w-3.5" /> Deployment
+            </span>
           </div>
         </div>
       </div>
@@ -174,8 +307,8 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
                   onClick={() => setSelectedNodeId(isSelected ? null : node.id)}
                   className={cn(
                     "group cursor-pointer rounded-xl border p-4 transition-all duration-200 space-y-2 select-none",
-                    isSelected ? "border-primary-500 bg-primary-500/20 shadow-lg" :
-                    isHighlighted ? "border-indigo-400/80 bg-indigo-500/10 scale-[1.02]" :
+                    isSelected ? "border-primary-500 bg-primary-500/20 shadow-lg animate-pulse" :
+                    isHighlighted ? "border-indigo-450 bg-indigo-500/15 scale-[1.02] shadow-[0_0_12px_rgba(99,102,241,0.15)]" :
                     selectedNodeId ? "opacity-30 border-white/5 bg-neutral-900/40" :
                     `${colors.border} ${colors.bg} hover:border-white/20 hover:bg-white/[0.04]`
                   )}
@@ -231,7 +364,7 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
             </div>
           ) : (
             <div className="py-12 text-center space-y-2">
-              <Network className="h-8 w-8 text-neutral-700 mx-auto" />
+              <Network className="h-8 w-8 text-neutral-700 mx-auto animate-pulse" />
               <p className="text-xs text-neutral-500">Select any node in the knowledge graph to view its upstream and downstream linkages.</p>
             </div>
           )}

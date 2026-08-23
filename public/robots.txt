@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Allow: /ai-project-generator
+Allow: /ai-api-generator
+Allow: /ai-database-generator
+Allow: /ai-documentation-generator
+Allow: /ai-architecture-generator
+Allow: /database-designer
+Allow: /knowledge-graph
+Allow: /ai-developer-tools
+
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /app/
+Disallow: /admin/
+Disallow: /settings/
+Disallow: /profile/
+Disallow: /tickets/
+
+Sitemap: https://devcanvas.app/sitemap.xml
