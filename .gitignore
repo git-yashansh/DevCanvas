@@ -6,6 +6,9 @@ node_modules/
 dist/
 build/
 *.tsbuildinfo
+vite.config.js.timestamp-*
+vite.config.d.ts
+scratch/
 
 # Environment variables (NEVER COMMIT SENSITIVE KEYS TO GIT)
 .env
