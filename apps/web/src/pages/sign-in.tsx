@@ -62,7 +62,7 @@ export function SignInPage() {
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+
 
   async function handleGoogle() {
     setGoogleLoading(true);
@@ -79,43 +79,24 @@ export function SignInPage() {
   async function onSubmit(values: FormValues) {
     setServerError(null);
     setSubmitting(true);
+    const start = performance.now();
     const { error } = await signIn(values.email, values.password);
+    performance.measure("devcanvas.login", { start, detail: { success: !error } });
     if (error) {
       setServerError(error);
       setSubmitting(false);
       return;
     }
-    setShowSuccessPopup(true);
-    setSubmitting(false);
-    setTimeout(() => {
-      navigate("/app");
-    }, 2000);
+    navigate("/app", { replace: true });
   }
 
   return (
-    <div className="min-h-screen lg:h-screen w-screen text-white flex flex-col font-sans overflow-y-auto lg:overflow-hidden relative selection:bg-emerald-500/30">
+    <div className="h-screen h-dvh w-full text-white flex flex-col font-sans overflow-hidden relative selection:bg-emerald-500/30">
       <SEO title="Sign In" noindex={true} />
       {/* Silk Animated Background (More visible with color #0e1b2e and noiseIntensity 0.8) */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Silk speed={1.5} scale={1.2} color="#0e1b2e" noiseIntensity={0.8} />
       </div>
-
-      {/* Success Popup */}
-      {showSuccessPopup && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-md z-50 animate-fade-in">
-          <div className="bg-[#121620]/90 border border-emerald-500/30 rounded-2xl p-6 flex flex-col items-center gap-4 text-center max-w-xs shadow-[0_0_50px_rgba(16,185,129,0.25)]">
-            <div className="w-16 h-16 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-400">
-              <svg className="w-10 h-10" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-white">Logged in successfully</h3>
-              <p className="text-xs text-neutral-400 mt-1">Redirecting you to in DevWorld...</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Navbar */}
       <header className="w-full flex items-center justify-between px-6 py-4 md:px-12 z-20 relative shrink-0">
@@ -127,9 +108,9 @@ export function SignInPage() {
         </div>
 
         <nav className="hidden md:flex items-center gap-8 text-neutral-400 text-sm">
-          <a href="#" className="hover:text-white transition-colors">Prices</a>
-          <a href="#" className="hover:text-white transition-colors">Opportunities</a>
-          <a href="#" className="hover:text-white transition-colors">Blog</a>
+          <Link to="/#pricing" className="hover:text-white transition-colors">Pricing</Link>
+          <Link to="/#how-it-works" className="hover:text-white transition-colors">How it works</Link>
+          <Link to="/#features" className="hover:text-white transition-colors">Features</Link>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-4">
@@ -143,11 +124,11 @@ export function SignInPage() {
       </header>
 
       {/* Main Split Grid */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-2 relative w-full items-stretch z-10 overflow-y-auto lg:overflow-hidden">
+      <main className="min-h-0 flex-1 grid grid-cols-1 grid-rows-1 lg:grid-cols-2 [@media(max-height:650px)]:!grid-cols-1 relative w-full items-stretch z-10">
         
         {/* Left Column: Form */}
-        <div className="flex flex-col justify-center items-center px-6 py-8 lg:py-6 md:px-12 relative overflow-y-auto">
-          <div className="w-full max-w-[420px] space-y-5 my-auto">
+        <div className="flex min-h-0 flex-col items-center px-6 py-8 lg:py-6 md:px-12 relative overflow-y-auto">
+          <div className="w-full shrink-0 max-w-[420px] space-y-5 my-auto">
             <div className="space-y-1">
               <h1 className="font-serif italic font-bold text-4xl text-white text-left tracking-wide drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">
                 Log in
@@ -222,12 +203,14 @@ export function SignInPage() {
               </button>
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/5 bg-[#121620]/40 hover:bg-[#121620]/60 hover:border-white/10 hover:scale-[1.01] text-sm font-medium transition-all text-neutral-300"
+                disabled
+                title="Apple sign-in is unavailable"
+                className="flex h-11 disabled:cursor-not-allowed disabled:opacity-50 items-center justify-center gap-2 rounded-xl border border-white/5 bg-[#121620]/40 hover:bg-[#121620]/60 hover:border-white/10 hover:scale-[1.01] text-sm font-medium transition-all text-neutral-300"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M12.152 6.896c-.948 0-2.415-1.078-2.415-2.507 0-1.428 1.155-2.5 2.415-2.5.956 0 2.415 1.072 2.415 2.507 0 1.428-1.155 2.5-2.415 2.5zm5.72 15.104c-.903 0-1.922-.612-3.031-.612-1.155 0-2.078.612-2.961.612-.903 0-1.745-.612-2.587-.612-.871 0-1.579.529-2.316.598-.829.078-1.52-.407-2.1-.963-2.148-2.054-3.328-5.748-3.328-9.083 0-4.992 3.193-7.585 6.044-7.585 1.413 0 2.555.772 3.516.772.903 0 2.11-.772 3.529-.772 2.639 0 5.438 2.062 6.064 5.348-4.708 1.956-4.017 8.358.858 10.024-.51 1.419-1.258 2.766-2.129 3.693-.665.731-1.341 1.439-2.059 1.439v-.061z" />
                 </svg>
-                <span>Apple</span>
+                <span>Apple (unavailable)</span>
               </button>
             </div>
           </div>
@@ -239,7 +222,7 @@ export function SignInPage() {
         </div>
 
         {/* Right Column: Custom, Highly Polished Premium Section */}
-        <div className="hidden lg:flex flex-col justify-center items-center p-10 relative overflow-hidden select-none">
+        <div className="hidden lg:flex flex-col justify-center items-center p-10 relative overflow-hidden select-none [@media(max-height:650px)]:!hidden">
           <div className="z-10 w-full max-w-[480px] space-y-8 text-center">
             
             {/* Redesigned Glowing Header: Even bigger */}

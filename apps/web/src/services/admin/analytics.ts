@@ -36,9 +36,9 @@ export interface AnalyticsDetailedMetrics {
   inactiveUsers: number;
   topActiveUsers: { name: string; email: string; logins: number; generations: number; projects: number }[];
 
-  desktopPercent: number;
-  browserPercent: number;
-  intlPercent: number;
+  desktopPercent: number | null;
+  browserPercent: number | null;
+  intlPercent: number | null;
 }
 
 export class AnalyticsService {
@@ -57,6 +57,8 @@ export class AnalyticsService {
       supabase.from("notifications").select("*", { count: "exact", head: true })
     ]);
 
+    const failed = [profilesRes, projectsRes, ticketsRes, eventsRes, notificationsRes].find(result => result.error);
+    if (failed?.error) throw failed.error;
     const profiles = profilesRes.data || [];
     const projects = projectsRes.data || [];
     const tickets = ticketsRes.data || [];
@@ -82,11 +84,11 @@ export class AnalyticsService {
     const loginsMonth = events.filter(e => e.event_type === "user_login" && (nowMs - new Date(e.created_at).getTime() <= monthMs)).length;
 
     // Session durations
-    const sessionEvents = events.filter(e => e.event_type === "session_duration");
+    const sessionEvents = events.filter(e => e.event_type === "session_duration" && typeof e.details?.duration_seconds === "number");
     const avgSec = sessionEvents.length
       ? Math.round(sessionEvents.reduce((acc, curr) => acc + (curr.details?.duration_seconds || 0), 0) / sessionEvents.length)
       : 0;
-    const avgSessionStr = avgSec ? `${Math.floor(avgSec / 60)}m ${avgSec % 60}s` : "0m 0s";
+    const avgSessionStr = sessionEvents.length ? `${Math.floor(avgSec / 60)}m ${avgSec % 60}s` : "No observations";
 
     // 2. Hardware/Region breakdown
     let desktopCount = 0;
@@ -97,7 +99,7 @@ export class AnalyticsService {
       if (ev.browser && (ev.browser.includes("Chrome") || ev.browser.includes("Safari"))) webBrowserCount++;
       if (ev.country && ev.country !== "US") intlCount++;
     });
-    const totalEv = events.length || 1;
+    const percent = (matches: number, observed: number) => observed ? Math.round(matches * 100 / observed) : null;
 
     // 3. Generator analytics
     const generatorUsageMap: Record<string, number> = {};
@@ -149,15 +151,11 @@ export class AnalyticsService {
     const resolvedTickets = tickets.filter(t => t.status === "resolved").length;
 
     const resolvedList = tickets.filter(t => t.status === "resolved" || t.status === "closed");
-    const totalResolveMs = resolvedList.reduce((acc, curr) => {
-      const end = curr.resolved_at || curr.closed_at;
-      if (!end) return acc;
-      return acc + (new Date(end).getTime() - new Date(curr.created_at).getTime());
-    }, 0);
-    const avgTicketResolutionSec = resolvedList.length ? Math.round(totalResolveMs / resolvedList.length / 1000) : 0;
-    const avgTicketResolutionTime = avgTicketResolutionSec
-      ? `${Math.floor(avgTicketResolutionSec / 3600)}h ${Math.floor((avgTicketResolutionSec % 3600) / 60)}m`
-      : "0h 0m";
+    const durations = resolvedList.map(ticket =>
+      Date.parse(ticket.resolved_at || ticket.closed_at || "") - Date.parse(ticket.created_at)
+    ).filter(ms => Number.isFinite(ms) && ms >= 0);
+    const minutes = durations.length ? Math.round(durations.reduce((sum, ms) => sum + ms, 0) / durations.length / 60000) : null;
+    const avgTicketResolutionTime = minutes === null ? "No observations" : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 
     const priorityMap: Record<string, number> = {};
     const categoryMap: Record<string, number> = {};
@@ -177,7 +175,7 @@ export class AnalyticsService {
     const userRegistrations = Object.entries(userRegsMap).map(([date, count]) => ({ date, count }));
     
     // Retention rate (DAU/MAU)
-    const retentionRate = activeMonth ? `${Math.min(100, Math.round((activeToday / activeMonth) * 100))}%` : "0%";
+    const retentionRate = activeMonth ? `${Math.min(100, Math.round((activeToday / activeMonth) * 100))}%` : "No observations";
     
     // Inactive & returning users
     const inactiveUsers = profiles.filter(p => !p.last_seen || (nowMs - new Date(p.last_seen).getTime() > monthMs)).length;
@@ -241,9 +239,9 @@ export class AnalyticsService {
       inactiveUsers,
       topActiveUsers,
 
-      desktopPercent: Math.round((desktopCount / totalEv) * 100) || 0,
-      browserPercent: Math.round((webBrowserCount / totalEv) * 100) || 0,
-      intlPercent: Math.round((intlCount / totalEv) * 100) || 0
+      desktopPercent: percent(desktopCount, events.filter(event => event.device).length),
+      browserPercent: percent(webBrowserCount, events.filter(event => event.browser).length),
+      intlPercent: percent(intlCount, events.filter(event => event.country).length)
     };
   }
 }

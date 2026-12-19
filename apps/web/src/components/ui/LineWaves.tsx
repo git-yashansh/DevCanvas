@@ -1,5 +1,6 @@
 import { Renderer, Program, Mesh, Triangle } from 'ogl';
 import { useEffect, useRef } from 'react';
+import { observeVisibility } from '@/lib/observe-visibility';
 
 interface LineWavesProps {
   speed?: number;
@@ -121,15 +122,14 @@ void main() {
   float scaledY = blended.y * tileCount;
   float nY = smoothNoise(abs(scaledY));
 
-  float ridge = pow(
-    step(abs(nY - blended.x) * 2.0, HALF_PI) * cos(2.0 * (nY - blended.x)),
-    5.0
-  );
+  float phase = 2.0 * (nY - blended.x);
+  float peak = step(abs(phase), HALF_PI) * cos(phase);
+  float peak2 = peak * peak;
+  float ridge = peak2 * peak2 * peak;
 
-  float lines = 0.0;
-  for (float i = 1.0; i < 3.0; i += 1.0) {
-    lines += pow(max(fract(scaledY), fract(-scaledY)), i * 2.0);
-  }
+  float edge = max(fract(scaledY), fract(-scaledY));
+  float edge2 = edge * edge;
+  float lines = edge2 + edge2 * edge2;
 
   float pattern = vMask * lines;
 
@@ -165,7 +165,13 @@ export default function LineWaves({
   useEffect(() => {
     if (!containerRef.current) return;
     const container = containerRef.current;
-    const renderer = new Renderer({ alpha: true, premultipliedAlpha: false });
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({ alpha: true, premultipliedAlpha: false });
+    } catch {
+      // WebGL may be unavailable or disabled. Keep the rest of the page usable.
+      return;
+    }
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
 
@@ -248,9 +254,13 @@ export default function LineWaves({
 
       renderer.render({ scene: mesh });
     }
-    animationFrameId = requestAnimationFrame(update);
+    const stopObserving = observeVisibility(container, visible => {
+      if (visible) animationFrameId = requestAnimationFrame(update);
+      else cancelAnimationFrame(animationFrameId);
+    });
 
     return () => {
+      stopObserving();
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
       if (enableMouseInteraction) {

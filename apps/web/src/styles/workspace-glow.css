@@ -1,0 +1,14 @@
+/* Keep the glow on the stationary shell so scrolling only moves the conversation. */
+.dc-chat, .dc-build {
+  --workspace-glow:
+    linear-gradient(var(--glow-shade, transparent) 0 100%),
+    linear-gradient(180deg, transparent 31%, #10111530 44%, #101115ed 65%, #101115 73%, #171719 100%),
+    radial-gradient(circle, #01041e4d .85px, transparent 1.35px) 0 0 / 6px 6px,
+    radial-gradient(ellipse 34% 36% at 20% -3%, #010104 30%, #000012dc 52%, transparent 91%),
+    radial-gradient(ellipse 69% 58% at 67% -10%, #020419 9%, #03053580 52%, transparent 90%),
+    radial-gradient(ellipse 55% 40% at 57% 33%, #0015fa 0%, #0407aa 48%, transparent 91%),
+    radial-gradient(ellipse 73% 50% at 54% 0%, #000347 42%, #000267 73%, transparent 93%),
+    radial-gradient(ellipse 57% 39% at 22% 31%, #0099ec 0%, #035597 46%, transparent 78%),
+    radial-gradient(ellipse 49% 55% at 99% 17%, #09058c, transparent 80%),
+    #090b18;
+}

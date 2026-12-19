@@ -1,3 +1,6 @@
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
+import workspaceGrainTexture from "@/styles/workspace-grain.png";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,7 +19,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 import { useProjects } from "@/lib/queries/projects";
-import { useRecentActivity } from "@/lib/queries/activity";
+
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@utils/cn";
 import { AIOrb } from "@/components/dashboard/AIOrb";
@@ -38,16 +41,15 @@ function calcEngineeringScore(project: any): number {
 
 /** Format timestamp into short month/date format like "Jul 28" */
 function formatDate(dateStr?: string): string {
-  if (!dateStr) return "Jul 28";
+  if (!dateStr) return "Unknown";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "Jul 28";
+  if (isNaN(d.getTime())) return "Unknown";
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 export function WorkspacePage() {
   const { profile } = useAuth();
-  const { data: projectsData } = useProjects();
-  const { data: activityData } = useRecentActivity();
+  const { data: projectsData, isError, refetch } = useProjects();
   const navigate = useNavigate();
 
   // Filter States
@@ -64,7 +66,7 @@ export function WorkspacePage() {
     return "Good evening";
   }, []);
 
-  const userName = profile?.full_name?.split(" ")[0] || "Yash";
+  const userName = profile?.full_name?.split(" ")[0] || "there";
 
   // Functional Intelligence Hub Query Handler
   const handleAskDevAI = async (qText?: string) => {
@@ -74,96 +76,30 @@ export function WorkspacePage() {
     navigate("/app/chat", { state: { initialQuery: query } });
   };
 
-  // Fallback default mock data if database is empty
-  const defaultProjects = useMemo(() => [
-    {
-      id: "ai-workspace",
-      name: "AI Workspace",
-      description: "LLM agent workspace, frontend + backend + payments",
-      score: 100,
-      updatedAt: "Jul 28",
-      stack: ["React", "Node", "PostgreSQL"],
-      hasArtifacts: true,
-      artifacts: { architecture: true, database_schema: true, api_spec: true, security_report: true, documentation: true, deployment_plan: true }
-    },
-    {
-      id: "project-02",
-      name: "Project-02",
-      description: "Experience-certificate platform for course completion",
-      score: 67,
-      updatedAt: "Jul 27",
-      stack: ["Next.js", "Express"],
-      hasArtifacts: true,
-      artifacts: { architecture: true, database_schema: true, api_spec: true, security_report: true, documentation: false, deployment_plan: false }
-    },
-    {
-      id: "project-01",
-      name: "Project-01",
-      description: "Social app for students to post school projects",
-      score: 67,
-      updatedAt: "Jul 27",
-      stack: ["React", "Supabase"],
-      hasArtifacts: true,
-      artifacts: { architecture: true, database_schema: true, api_spec: true, security_report: true, documentation: false, deployment_plan: false }
-    },
-    {
-      id: "health-analytics",
-      name: "Health Analytics",
-      description: "Patient data portals and compliance audits",
-      score: 0,
-      updatedAt: "Jul 28",
-      stack: ["Python"],
-      hasArtifacts: false,
-      artifacts: { architecture: false, database_schema: false, api_spec: false, security_report: false, documentation: false, deployment_plan: false }
-    },
-  ], []);
-
-  // Compute live project rows
-  const displayProjects = useMemo(() => {
-    if (projectsData && projectsData.length > 0) {
-      let mapped = projectsData.map((p) => {
-        const score = calcEngineeringScore(p);
-        const hasArtifacts = score > 0;
-        
-        const services: any[] = p?.architecture?.services ?? [];
-        const techs = [...new Set(services.map((s: any) => s.technology).filter(Boolean))] as string[];
-        
-        return {
-          id: p.id,
-          name: p.name,
-          description: p.description || "Engineering blueprint specification",
-          score,
-          updatedAt: formatDate(p.updated_at),
-          stack: techs.length > 0 ? techs.slice(0, 3) : ["React", "PostgreSQL"],
-          hasArtifacts,
-        };
-      });
-
-      if (projectFilter === "generated") {
-        mapped = mapped.filter((p) => p.hasArtifacts);
-      } else if (projectFilter === "no_artifacts") {
-        mapped = mapped.filter((p) => !p.hasArtifacts);
-      }
-
-      return mapped.slice(0, 6);
-    }
-
-    let list = defaultProjects;
-    if (projectFilter === "generated") {
-      list = list.filter((p) => p.hasArtifacts);
-    } else if (projectFilter === "no_artifacts") {
-      list = list.filter((p) => !p.hasArtifacts);
-    }
-    return list;
-  }, [projectsData, projectFilter, defaultProjects]);
-
-  // Dynamic Metrics & REAL Pipeline Status Calculation
-  const totalProjectsCount = projectsData?.length ?? defaultProjects.length;
-  const activeProjectsCount = projectsData?.filter((p) => p.status === "active").length ?? totalProjectsCount;
-  const aiGenerationsCount = activityData?.length ?? 3;
+  const rows = useMemo(() => (projectsData ?? []).map(project => {
+    const score = calcEngineeringScore(project);
+    const services = project.architecture?.services;
+    const technologies: string[] = Array.isArray(services)
+      ? services.map(service => service?.technology).filter(value => typeof value === "string" && value)
+      : [];
+    return {
+      id: project.id,
+      name: project.name,
+      description: project.description,
+      score,
+      updatedAt: formatDate(project.updated_at),
+      stack: [...new Set(technologies)].slice(0, 3),
+      hasArtifacts: score > 0,
+    };
+  }), [projectsData]);
+  const generatedCount = rows.filter(row => row.hasArtifacts).length;
+  const totalProjectsCount = rows.length;
+  const displayProjects = rows.filter(row =>
+    projectFilter === "all" || row.hasArtifacts === (projectFilter === "generated")
+  ).slice(0, 6);
 
   const pipelineStats = useMemo(() => {
-    const list = projectsData && projectsData.length > 0 ? projectsData : defaultProjects;
+    const list = projectsData ?? [];
     const stagesList = ["architecture", "database_schema", "api_spec", "security_report", "documentation", "deployment_plan"];
     
     let totalCompleted = 0;
@@ -171,7 +107,7 @@ export function WorkspacePage() {
 
     list.forEach((p: any) => {
       stagesList.forEach((stage) => {
-        if (p?.[stage] || (p?.artifacts && p?.artifacts[stage])) {
+        if (p?.[stage]) {
           totalCompleted += 1;
         }
       });
@@ -189,15 +125,17 @@ export function WorkspacePage() {
       avgCompletedStages,
       totalStages: stagesList.length
     };
-  }, [projectsData, defaultProjects]);
+  }, [projectsData]);
+
+  if (!projectsData) {
+    return <div className="p-8 text-neutral-300" role={isError ? "alert" : "status"}>
+      {isError ? <>Could not load projects. <button className="underline" onClick={() => void refetch()}>Retry</button></> : "Loading workspace..."}
+    </div>;
+  }
+  const activeProjectsCount = projectsData.filter(project => project.status === "active").length;
 
   return (
-    <div className="relative min-h-screen bg-transparent text-white font-sans antialiased p-6 lg:p-10 text-left overflow-hidden">
-      {/* Whole page background tilted grid */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.008)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.008)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center", opacity: 0.35 }}
-      />
+    <div className="relative min-h-full bg-transparent text-white font-sans antialiased p-6 lg:p-10 text-left overflow-hidden">
 
       <div className="relative z-10 space-y-7">
         
@@ -211,7 +149,7 @@ export function WorkspacePage() {
         </div>
 
         {/* ── 4 STAT CARDS GRID (Font +1pt & Clickable) ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 min-[1250px]:grid-cols-4 gap-4">
         
         {/* Card 1: Total projects */}
         <div
@@ -239,7 +177,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.12] mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${workspaceGrainTexture})`,
             }}
           />
 
@@ -297,7 +236,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.12] mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${workspaceGrainTexture})`,
             }}
           />
 
@@ -316,14 +256,14 @@ export function WorkspacePage() {
           <div className="relative z-30 flex flex-col justify-between h-full w-full space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-heading text-[17px] font-medium text-white tracking-wide group-hover:text-purple-400 transition-colors">
-                AI Generations
+                Saved artifacts
               </span>
               <span className="bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> +40%
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {generatedCount} projects
               </span>
             </div>
             <div className="text-4xl font-heading font-medium text-white tracking-tight leading-none group-hover:text-purple-400 transition-colors">
-              {aiGenerationsCount}
+              {pipelineStats.completed}
             </div>
             <div className="text-xs font-normal text-neutral-400">Open AI Workspace ↗</div>
           </div>
@@ -355,7 +295,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.12] mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${workspaceGrainTexture})`,
             }}
           />
 
@@ -374,14 +315,14 @@ export function WorkspacePage() {
           <div className="relative z-30 flex flex-col justify-between h-full w-full space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-heading text-[17px] font-medium text-white tracking-wide group-hover:text-emerald-450 transition-colors">
-                Security Rating
+                Security reports
               </span>
               <span className="bg-emerald-950/80 text-emerald-400 border border-emerald-500/30 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                0 critical
+                Saved
               </span>
             </div>
             <div className="text-4xl font-heading font-medium text-emerald-400 tracking-tight leading-none">
-              A
+              {projectsData.filter(project => project.security_report).length}
             </div>
             <div className="text-xs font-normal text-neutral-400">Security Center ↗</div>
           </div>
@@ -413,7 +354,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.12] mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${workspaceGrainTexture})`,
             }}
           />
 
@@ -432,14 +374,14 @@ export function WorkspacePage() {
           <div className="relative z-30 flex flex-col justify-between h-full w-full space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-heading text-[17px] font-medium text-white tracking-wide group-hover:text-cyan-400 transition-colors">
-                Active Blueprints
+                Architecture plans
               </span>
               <span className="bg-[#181920]/80 text-neutral-300 border border-white/10 text-xs font-medium px-2.5 py-0.5 rounded-full">
                 {pipelineStats.pct}% complete
               </span>
             </div>
             <div className="text-4xl font-heading font-medium text-white tracking-tight leading-none group-hover:text-cyan-400 transition-colors">
-              {totalProjectsCount}
+              {projectsData.filter(project => project.architecture).length}
             </div>
             <div className="text-xs font-normal text-neutral-400">Architecture Blueprints ↗</div>
           </div>
@@ -448,9 +390,10 @@ export function WorkspacePage() {
       </div>
 
       {/* ── ROW 1: DevAI Intelligence Hub (2/3) + Real Pipeline Status (1/3) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 min-[1150px]:grid-cols-3 gap-4">
         
-        <div className="lg:col-span-2 glowing-border-container flex">
+        <div className="min-[1150px]:col-span-2 glowing-border-container flex">
+          <span className="glowing-border-layer" aria-hidden="true" />
           <div 
             className="glowing-border-content p-5 lg:p-6 flex flex-col justify-between space-y-4 w-full"
             style={{
@@ -479,7 +422,8 @@ export function WorkspacePage() {
             <div
               className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
               style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+                backgroundSize: "contain",
+                backgroundImage: `url(${generatorGrainTexture})`,
               }}
             />
 
@@ -487,7 +431,8 @@ export function WorkspacePage() {
             <div
               className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
               style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
+                backgroundSize: "contain",
+                backgroundImage: `url(${smudgeTexture})`,
                 backdropFilter: "blur(1px)",
               }}
             />
@@ -616,7 +561,7 @@ export function WorkspacePage() {
               Pipeline Status
             </span>
             <span className="text-xs text-emerald-400 bg-emerald-950/80 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-mono">
-              Real profile data
+              {totalProjectsCount} projects
             </span>
           </div>
 
@@ -669,7 +614,7 @@ export function WorkspacePage() {
                 <span>Pending Artifacts</span>
               </div>
               <span className="text-neutral-400">
-                {pipelineStats.pending} · {100 - pipelineStats.pct}%
+                {pipelineStats.pending} · {totalProjectsCount ? 100 - pipelineStats.pct : 0}%
               </span>
             </div>
           </div>
@@ -679,11 +624,11 @@ export function WorkspacePage() {
       </div>
 
       {/* ── ROW 2: Recent Projects (2/3) + Quick Generators (1/3) (+1pt font sizes) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 min-[1150px]:grid-cols-3 gap-4">
         
         {/* Recent Projects Card */}
         <div 
-          className="relative lg:col-span-2 rounded-[28px] overflow-hidden border border-white/[0.04] p-5 lg:p-6 transition-all duration-300 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.5)] group hover:border-white/10"
+          className="relative min-[1150px]:col-span-2 rounded-[28px] overflow-hidden border border-white/[0.04] p-5 lg:p-6 transition-all duration-300 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.5)] group hover:border-white/10"
           style={{
             backgroundColor: "#0e131f",
             boxShadow: "0 0 10px 0 rgba(0, 0, 0, 0.5)",
@@ -710,7 +655,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -718,7 +664,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
               backdropFilter: "blur(1px)",
             }}
           />
@@ -776,8 +723,8 @@ export function WorkspacePage() {
             <div className="flex items-center gap-1.5 border-b border-white/10 pb-2 text-xs">
               {[
                 { id: "all", label: `All · ${totalProjectsCount}` },
-                { id: "generated", label: `Generated · ${displayProjects.filter(p => p.hasArtifacts).length}` },
-                { id: "no_artifacts", label: `No artifacts · ${displayProjects.filter(p => !p.hasArtifacts).length}` },
+                { id: "generated", label: `Generated · ${generatedCount}` },
+                { id: "no_artifacts", label: `No artifacts · ${totalProjectsCount - generatedCount}` },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -806,6 +753,13 @@ export function WorkspacePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/10">
+                  {!displayProjects.length && (
+                    <tr><td colSpan={4} className="py-6 text-neutral-400">
+                      {totalProjectsCount ? "No projects match this filter." : (
+                        <button className="underline" onClick={() => navigate("/app/projects/new")}>Create your first project</button>
+                      )}
+                    </td></tr>
+                  )}
                   {displayProjects.map((proj) => (
                     <tr
                       key={proj.id}
@@ -897,7 +851,8 @@ export function WorkspacePage() {
           <div
             className="absolute inset-0 opacity-[0.15] mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${workspaceGrainTexture})`,
             }}
           />
 

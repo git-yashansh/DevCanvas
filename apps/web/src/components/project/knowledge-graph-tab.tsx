@@ -1,3 +1,4 @@
+import { DesignEditor } from "@/components/project/design-editor";
 import { useState, useMemo } from "react";
 import { Network, Sparkles, Layers, Database, Code2, ShieldCheck, Rocket } from "lucide-react";
 import { Badge } from "@ui/index";
@@ -27,20 +28,6 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
     const hasSec = project.security_report && Array.isArray(project.security_report.findings) && project.security_report.findings.length > 0;
     const hasDeploy = project.deployment_plan && typeof project.deployment_plan.summary === "string";
 
-    // Fallback default nodes if absolutely nothing is generated yet
-    if (!hasArch && !hasDb && !hasApi && !hasSec && !hasDeploy) {
-      return [
-        { id: "svc-user", name: "User Service", category: "service", relatedIds: ["tbl-users", "ep-users", "sec-jwt", "dep-docker"], details: "Authentication & User Profile Management" },
-        { id: "svc-order", name: "Order Service", category: "service", relatedIds: ["tbl-orders", "ep-orders", "dep-docker"], details: "Order Processing & Workflow Engine" },
-        { id: "tbl-users", name: "users (DB)", category: "table", relatedIds: ["svc-user", "ep-users"], details: "PostgreSQL table storing credentials & user records" },
-        { id: "tbl-orders", name: "orders (DB)", category: "table", relatedIds: ["svc-order", "ep-orders"], details: "PostgreSQL table storing order transactions" },
-        { id: "ep-users", name: "/api/v1/users", category: "endpoint", relatedIds: ["svc-user", "tbl-users", "sec-jwt"], details: "REST endpoint for user profile CRUD" },
-        { id: "ep-orders", name: "/api/v1/orders", category: "endpoint", relatedIds: ["svc-order", "tbl-orders"], details: "REST endpoint for order submission" },
-        { id: "sec-jwt", name: "JWT Auth Policy", category: "security", relatedIds: ["svc-user", "ep-users"], details: "Bearer token signature validation" },
-        { id: "dep-docker", name: "App Container", category: "deployment", relatedIds: ["svc-user", "svc-order"], details: "Docker Compose container definition" },
-      ] as GraphNode[];
-    }
-
     // 1. ADD SERVICES
     if (hasArch) {
       project.architecture.services.forEach((svc: any) => {
@@ -57,8 +44,8 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
       // Link services together based on architectural connections
       if (Array.isArray(project.architecture.connections)) {
         project.architecture.connections.forEach((conn: any) => {
-          const fromId = `svc-${conn.from?.toLowerCase().replace(/\s+/g, "-")}`;
-          const toId = `svc-${conn.to?.toLowerCase().replace(/\s+/g, "-")}`;
+          const fromId = "svc-"+conn.from;
+          const toId = "svc-"+conn.to;
           const fromNode = graphNodes.find(n => n.id === fromId);
           const toNode = graphNodes.find(n => n.id === toId);
           if (fromNode && toNode) {
@@ -119,7 +106,7 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
     // 3. ADD ENDPOINTS
     if (hasApi) {
       project.api_spec.endpoints.forEach((ep: any) => {
-        const epId = `ep-${ep.path?.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
+        const epId = "ep-"+(ep.id || ep.method+ep.path);
         
         // Link endpoint to table by checking matching entities in path
         const matchedTable = hasDb ? project.database_schema.tables.find((t: any) => ep.path?.toLowerCase().includes(t.name?.toLowerCase())) : null;
@@ -184,10 +171,10 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
       // Default security node if report exists but empty findings
       graphNodes.push({
         id: "sec-default",
-        name: `Security Shield: Grade ${project.security_report.grade || "A"}`,
+        name: `Security Shield: Grade ${project.security_report.grade || "Unrated"}`,
         category: "security",
         relatedIds: graphNodes.filter(n => n.category === "service").map(n => n.id),
-        details: `Overall compliance score: ${project.security_report.score || 100}/100`,
+        details: `Overall compliance score: ${project.security_report.score ?? "Unknown"}/100`,
       });
     }
 
@@ -248,6 +235,13 @@ export function ProjectKnowledgeGraphTab({ project }: { project: Project }) {
 
   return (
     <div className="space-y-8 text-left">
+      <div className="design-bar">
+        {(["architecture","database_schema","api_spec"] as const).map((kind,i)=>
+          <DesignEditor key={kind} kind={kind} value={project[kind]} projectId={project.id}
+            focusId={activeNode?.category===["service","table","endpoint"][i]?activeNode.id.slice(activeNode.id.indexOf("-")+1):undefined}
+            onApply={()=>setSelectedNodeId(null)}/>)}
+      </div>
+      {!nodes.length && <p className="text-sm text-neutral-400">Add a service, table or route above to start your project graph.</p>}
       {/* Header */}
       <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

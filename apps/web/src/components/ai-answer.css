@@ -1,0 +1,21 @@
+.dc-answer > * + * { margin-top: 14px; }
+.dc-answer :is(h1,h2,h3,h4) { font-size: 1.17em; font-weight: 600; }
+.dc-answer ul, .dc-answer ol { padding-left: 24px; list-style: disc; }
+.dc-answer ol { list-style: decimal; }
+.dc-answer a { color: #b6b2ff; text-decoration: underline; }
+.dc-answer table { display: block; overflow: auto; }
+.dc-answer :is(th,td) { padding: 8px; border: 1px solid #ffffff22; }
+.dc-answer :not(pre) > code { background: #ffffff12; padding: 2px 5px; border-radius: 5px; font-size: .9em; }
+.dc-code { background: #08090c; border: 1px solid #ffffff16; border-radius: 14px; overflow: hidden; }
+.dc-code header { padding: 3px 14px; background: #ffffff08; }
+.dc-code pre { overflow: auto; padding: 12px 18px 18px; font-size: 14px; }
+.dc-answer {overflow-wrap:anywhere;line-height:1.65;min-width:0}
+.dc-answer strong {color:#fafafa;font-weight:650}
+.dc-answer li+li {margin-top:.35em}
+.dc-answer blockquote {border-left:3px solid #67d5b7;padding-left:1em;color:#c2cbd6}
+.dc-answer th {background:#ffffff09;text-align:left}
+.dc-answer hr {border-color:#ffffff20;margin-block:1em}
+.dc-answer .dc-code header {display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#b8c6d6}
+.dc-answer .dc-code button {padding:6px}
+.dc-answer .dc-code svg {height:15px;width:15px}
+.dc-answer .dc-code pre {white-space:pre;overflow-wrap:normal}

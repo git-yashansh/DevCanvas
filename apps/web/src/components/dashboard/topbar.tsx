@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
 import { Search, Bell, Menu, Plus, LogOut, LifeBuoy, Settings, Check, Sparkles, ChevronDown, ShieldCheck, Bot, GitBranch, FileText, Boxes, Database, Code2, BookOpen, Users, HelpCircle, MessageSquare, Home, LayoutDashboard, Server, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -26,6 +26,38 @@ const getSearchIcon = (iconName: string) => {
   };
   return map[iconName] || Search;
 };
+
+function BrandTicker() {
+  const [wordIndex, setWordIndex] = useState(0);
+  const techWords = ["Architect", "Engine", "Workspace", "Intelligence", "Analytics"];
+
+  useEffect(() => {
+    const visible = window.matchMedia("(min-width: 1400px) and (prefers-reduced-motion: no-preference)");
+    let interval: number | undefined;
+    const sync = () => {
+      window.clearInterval(interval);
+      if (visible.matches && !document.hidden) {
+        interval = window.setInterval(() => setWordIndex(prev => (prev + 1) % techWords.length), 3000);
+      }
+    };
+    sync();
+    visible.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(interval);
+      visible.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  return (
+          <span className="hidden min-[1400px]:inline-block font-mono text-[9px] tracking-wider uppercase text-emerald-400/80 bg-emerald-950/30 border border-emerald-500/20 rounded px-1.5 py-0.5 select-none align-middle mt-0.5 w-[96px] text-center overflow-hidden">
+            <span key={wordIndex} className="inline-block animate-in fade-in slide-in-from-bottom-1 duration-350">
+              {techWords[wordIndex]}
+            </span>
+          </span>
+  );
+}
 
 export function Topbar() {
   const { user, profile, signOut } = useAuth();
@@ -54,22 +86,20 @@ export function Topbar() {
     return getSuggestions(search);
   }, [getSuggestions, search]);
 
-  const [wordIndex, setWordIndex] = useState(0);
-  const techWords = ["Architect", "Engine", "Workspace", "Intelligence", "Analytics"];
-
+  const { pathname } = useLocation();
   useEffect(() => {
-    const interval = setInterval(() => {
-      setWordIndex((prev) => (prev + 1) % techWords.length);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
+    setActiveMenu(null);
+    setShowNotifications(false);
+    setShowProfileMenu(false);
+    setShowSearchSuggestions(false);
+  }, [pathname]);
 
   const topbarRef = useRef<HTMLElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifDropdownRef = useRef<HTMLDivElement>(null);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
-  const profileTriggerRef = useRef<HTMLDivElement>(null);
+  const profileTriggerRef = useRef<HTMLButtonElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const userInitial = profile?.full_name?.[0] || user?.email?.[0] || "Y";
@@ -77,6 +107,7 @@ export function Topbar() {
   // Close menus on outside click
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
+      if (!topbarRef.current?.contains(e.target as Node)) setActiveMenu(null);
       if (
         notifDropdownRef.current &&
         !notifDropdownRef.current.contains(e.target as Node) &&
@@ -100,8 +131,20 @@ export function Topbar() {
         setShowSearchSuggestions(false);
       }
     }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setShowNotifications(false);
+        setShowProfileMenu(false);
+        setShowSearchSuggestions(false);
+        setActiveMenu(null);
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   // GSAP Topbar Entrance
@@ -109,11 +152,12 @@ export function Topbar() {
     if (!topbarRef.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    gsap.fromTo(
+    const entrance = gsap.fromTo(
       topbarRef.current,
       { y: -20, opacity: 0 },
       { y: 0, opacity: 1, duration: 0.6, ease: "power2.out", delay: 0.1 }
     );
+    return () => { entrance.kill(); };
   }, []);
 
   // Bell breathing animation
@@ -182,7 +226,7 @@ export function Topbar() {
             src={logoImg}
             alt="DevCanvas"
             className="
-              h-12
+              h-10 sm:h-12
               md:h-[70px]
               w-auto
               object-contain
@@ -193,21 +237,17 @@ export function Topbar() {
             "
           />
 
-          <span className="hidden sm:inline-block font-mono text-[9px] tracking-wider uppercase text-emerald-400/80 bg-emerald-950/30 border border-emerald-500/20 rounded px-1.5 py-0.5 select-none align-middle mt-0.5 min-w-[76px] text-center overflow-hidden">
-            <span key={wordIndex} className="inline-block animate-in fade-in slide-in-from-bottom-1 duration-350">
-              {techWords[wordIndex]}
-            </span>
-          </span>
+          <BrandTicker />
         </Link>
       </div>
 
       {/* ── Middle: Products, Resources, Company Mega Menus ── */}
-      <div className="hidden lg:flex items-center gap-10 text-sm font-heading font-medium text-neutral-400 h-full">
+      <div className="hidden min-[1160px]:flex items-center gap-5 2xl:gap-10 text-sm font-heading font-medium text-neutral-400 h-full">
         <div
           className="relative h-full flex items-center"
           onMouseEnter={() => setActiveMenu("products")}
         >
-          <button className={cn(
+          <button aria-expanded={activeMenu === "products"} onClick={() => setActiveMenu("products")} className={cn(
             "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors h-full cursor-pointer outline-none border-none",
             activeMenu === "products" ? "text-emerald-400" : "text-neutral-400 hover:text-white"
           )}>
@@ -220,7 +260,7 @@ export function Topbar() {
           className="relative h-full flex items-center"
           onMouseEnter={() => setActiveMenu("resources")}
         >
-          <button className={cn(
+          <button aria-expanded={activeMenu === "resources"} onClick={() => setActiveMenu("resources")} className={cn(
             "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors h-full cursor-pointer outline-none border-none",
             activeMenu === "resources" ? "text-indigo-400" : "text-neutral-400 hover:text-white"
           )}>
@@ -233,7 +273,7 @@ export function Topbar() {
           className="relative h-full flex items-center"
           onMouseEnter={() => setActiveMenu("company")}
         >
-          <button className={cn(
+          <button aria-expanded={activeMenu === "company"} onClick={() => setActiveMenu("company")} className={cn(
             "flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider transition-colors h-full cursor-pointer outline-none border-none",
             activeMenu === "company" ? "text-amber-400" : "text-neutral-400 hover:text-white"
           )}>
@@ -257,7 +297,7 @@ export function Topbar() {
             }}
             onFocus={() => setShowSearchSuggestions(true)}
             placeholder="Search projects, artifacts..."
-            className="h-9 w-40 lg:w-52 rounded-xl border border-white/[0.06] bg-[#0A0A0A] pl-8 pr-3 text-xs text-white placeholder:text-white/40 outline-none transition-all duration-300 focus:w-60 focus:border-white/20 focus:bg-black focus:ring-2 focus:ring-white/[0.03] font-heading"
+            className="h-9 w-36 xl:w-48 rounded-xl border border-white/[0.06] bg-[#0A0A0A] pl-8 pr-3 text-xs text-white placeholder:text-white/40 outline-none transition-colors duration-200 focus:border-white/20 focus:bg-black focus:ring-2 focus:ring-white/[0.03] font-heading"
           />
 
           {/* Autocomplete Suggestions powered by Trie */}
@@ -301,12 +341,13 @@ export function Topbar() {
 
         {/* 2. New Project CTA Button */}
         <button
-          onClick={() => navigate("/app/projects?new=1")}
+          aria-label="New project"
+          onClick={() => navigate("/app/projects/new")}
           data-tour="projects"
           className="flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2 text-xs font-heading font-bold text-white hover:border-white/15 hover:bg-white/[0.05] active:scale-95 transition-all cursor-pointer shrink-0"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline font-heading">New project</span>
+          <span className="hidden min-[830px]:inline font-heading">New project</span>
         </button>
 
         {/* 5. Notification Bell with interactive dropdown */}
@@ -332,7 +373,7 @@ export function Topbar() {
           {showNotifications && (
             <div
               ref={notifDropdownRef}
-              className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/[0.06] bg-[#0A0A0A] p-4 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+              className="absolute -right-[4.75rem] sm:right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-white/[0.06] bg-[#0A0A0A] p-4 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150"
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
                 <div className="flex items-center gap-2">
@@ -412,8 +453,8 @@ export function Topbar() {
 
         {/* 6. Profile Avatar & User Details */}
         <div className="relative">
-          <div
-            ref={profileTriggerRef as any}
+          <button type="button" aria-expanded={showProfileMenu}
+            ref={profileTriggerRef}
             onClick={() => setShowProfileMenu((prev) => !prev)}
             data-tour="admin"
             className="flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1.5 pr-2.5 hover:border-white/15 hover:bg-white/[0.05] transition-all cursor-pointer select-none group"
@@ -433,7 +474,7 @@ export function Topbar() {
               )}
               <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 border border-[#0B0C0E]" />
             </div>
-            <div className="hidden lg:block leading-tight text-left">
+            <div className="hidden min-[1310px]:block leading-tight text-left">
               <p className="text-xs font-heading font-bold text-white/90 truncate max-w-[120px]">
                 {profile?.full_name || user?.email?.split("@")[0] || "Developer"}
               </p>
@@ -442,7 +483,7 @@ export function Topbar() {
               </p>
             </div>
             <ChevronDown className="h-3.5 w-3.5 text-neutral-450 shrink-0 group-hover:text-white transition-colors ml-0.5" />
-          </div>
+          </button>
 
           {/* Profile Dropdown Panel */}
           {showProfileMenu && (
@@ -514,32 +555,33 @@ export function Topbar() {
       {/* Mega Menu Dropdowns */}
       {activeMenu && (
         <div
-          className="mega-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[calc(100vw-2rem)] max-w-6xl z-40 animate-in fade-in slide-in-from-top-2 duration-200"
+          onClick={event => { if ((event.target as Element).closest("a")) setActiveMenu(null); }}
+          className="mega-menu absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[calc(100%-2rem)] max-w-6xl max-h-[calc(100dvh-5rem)] overflow-y-auto z-40 animate-in fade-in slide-in-from-top-2 duration-200"
         >
           <div
             className="rounded-[24px] border border-black/[0.06] flex text-left items-stretch shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden"
             style={{
-              backgroundColor: "#FCFCFC",
-              color: "#0F172A",
+              backgroundColor: "var(--color-surface)",
+              color: "var(--color-neutral-200)",
             }}
           >
             {/* Left section: 28% width */}
-            <div className="w-[28%] flex flex-col gap-6 select-none shrink-0 p-6 bg-[#F6F7F9] border-r border-black/[0.04]">
+            <div className="w-[28%] flex flex-col gap-6 select-none shrink-0 p-6 bg-background border-r border-border">
               {/* Banner card */}
-              <div className="relative overflow-hidden rounded-xl border border-black/[0.04] bg-gradient-to-br from-slate-50 to-slate-100 p-4 shadow-sm min-h-[96px] flex flex-col justify-end">
+              <div className="relative overflow-hidden rounded-xl border border-border bg-gradient-to-br from-neutral-800 to-neutral-900 p-4 shadow-sm min-h-[96px] flex flex-col justify-end">
                 {/* Abstract colorful background details */}
                 <div className="absolute top-0 right-0 w-24 h-24 bg-pink-500/10 rounded-full blur-xl pointer-events-none" />
                 <div className="absolute bottom-0 left-0 w-20 h-20 bg-cyan-400/10 rounded-full blur-lg pointer-events-none" />
                 <div className="relative z-10">
-                  <h3 className="font-sans text-[14px] font-semibold text-slate-900 tracking-normal">
+                  <h3 className="font-sans text-[14px] font-semibold text-neutral-100 tracking-normal">
                     {activeMenu === "products" && "Platform Overview"}
                     {activeMenu === "resources" && "Learning Center"}
                     {activeMenu === "company" && "Company Portal"}
                   </h3>
-                  <p className="text-[12px] text-slate-500 mt-1 leading-normal font-normal font-sans">
+                  <p className="text-[12px] text-neutral-400 mt-1 leading-normal font-normal font-sans">
                     {activeMenu === "products" && "See how DevCanvas works."}
                     {activeMenu === "resources" && "Guides, APIs, and articles."}
-                    {activeMenu === "company" && "Our mission to optimize code."}
+                    {activeMenu === "company" && "Explore DevCanvas and get help."}
                   </p>
                 </div>
               </div>
@@ -548,19 +590,19 @@ export function Topbar() {
               <div className="flex flex-col gap-3.5 pl-1">
                 {activeMenu === "products" && (
                   <>
-                    <Link to="/app/repo" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
+                    <Link to="/app/repo" className="block text-[13px] font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
                       Connectors &amp; Actions
                     </Link>
-                    <Link to="/app/api-generator" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
+                    <Link to="/app/api-generator" className="block text-[13px] font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
                       APIs Spec Manager
                     </Link>
-                    <Link to="/app/architecture" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
+                    <Link to="/app/architecture" className="block text-[13px] font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
                       Model Grapher Hub
                     </Link>
-                    <Link to="/app/chat" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
+                    <Link to="/app/chat" className="block text-[13px] font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
                       AI Gateway Assistant
                     </Link>
-                    <Link to="/app/security" className="block text-[13px] font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
+                    <Link to="/app/security" className="block text-[13px] font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
                       Security Checkup
                     </Link>
                   </>
@@ -568,78 +610,72 @@ export function Topbar() {
 
                 {activeMenu === "resources" && (
                   <>
-                    <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
-                      Core Documentation
-                    </a>
-                    <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
-                      SDK Github Repos
-                    </a>
-                    <a href="https://discord.com" target="_blank" rel="noreferrer" className="block text-[13px] font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
-                      Discord Lounge
-                    </a>
+                    <Link to="/ai-documentation-generator" className="block text-[13px] font-semibold text-neutral-300 hover:text-indigo-300 transition-colors font-sans">Documentation overview</Link>
+                    <Link to="/ai-developer-tools" className="block text-[13px] font-semibold text-neutral-300 hover:text-indigo-300 transition-colors font-sans">Developer tools</Link>
+                    <Link to="/#faq" className="block text-[13px] font-semibold text-neutral-300 hover:text-indigo-300 transition-colors font-sans">Frequently asked questions</Link>
                   </>
                 )}
 
                 {activeMenu === "company" && (
                   <>
-                    <Link to="/app/support" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
-                      Meet Our Team
+                    <Link to="/app/support" className="block text-[13px] font-semibold text-neutral-300 hover:text-amber-300 transition-colors font-sans">
+                      Contact our team
                     </Link>
-                    <Link to="/app/security" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
+                    <Link to="/app/security" className="block text-[13px] font-semibold text-neutral-300 hover:text-amber-300 transition-colors font-sans">
                       Security Posture
                     </Link>
-                    <Link to="/app/support" className="block text-[13px] font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
-                      SOC2 Compliance
+                    <Link to="/app/support" className="block text-[13px] font-semibold text-neutral-300 hover:text-amber-300 transition-colors font-sans">
+                      Compliance inquiries
                     </Link>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Right section (Light card): 72% width */}
-            <div className="flex-1 bg-white flex flex-col justify-between overflow-hidden text-slate-600">
+            {/* Menu content: 72% width */}
+            <div className="flex-1 bg-surface flex flex-col justify-between overflow-hidden text-neutral-300">
               <div className="p-6 grid grid-cols-3 gap-6">
                 {activeMenu === "products" && (
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">DevCanvas Assistant</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">DevCanvas Assistant</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Your personal AI builder</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/chat" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Proactive Suggestions</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Architecture Verification</Link>
-                        <Link to="/app/database" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Database Schema Optimizer</Link>
-                        <Link to="/app/chat" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Logic Code Generation</Link>
+                        <Link to="/app/chat" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Proactive Suggestions</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Architecture Verification</Link>
+                        <Link to="/app/database" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Database Schema Optimizer</Link>
+                        <Link to="/app/chat" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Logic Code Generation</Link>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">DevCanvas Agents</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">DevCanvas Agents</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Build and orchestrate blueprints</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/database" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Schema Architect</Link>
-                        <Link to="/app/api-generator" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Route Spec Optimizer</Link>
-                        <Link to="/app/security" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Security Policy Builder</Link>
-                        <Link to="/app/deployment" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Docker Compose Specs</Link>
+                        <Link to="/app/database" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Schema Architect</Link>
+                        <Link to="/app/api-generator" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Route Spec Optimizer</Link>
+                        <Link to="/app/security" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Security Policy Builder</Link>
+                        <Link to="/app/deployment" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Docker Compose Specs</Link>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Enterprise Context</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Enterprise Context</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Context for it all</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/workspace" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Global Search Specs</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Interactive Simulations</Link>
-                        <Link to="/app/repo" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Live Execution Trace</Link>
-                        <Link to="/app/architecture" className="block text-[13px] font-medium text-slate-600 hover:text-emerald-500 transition-colors font-sans">Cost Estimation Reports</Link>
+                        <Link to="/app/workspace" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Global Search Specs</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Interactive Simulations</Link>
+                        <Link to="/app/repo" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Live Execution Trace</Link>
+                        <Link to="/app/architecture" className="block text-[13px] font-medium text-neutral-300 hover:text-emerald-500 transition-colors font-sans">Cost Estimation Reports</Link>
                       </div>
                     </div>
                   </>
@@ -649,40 +685,40 @@ export function Topbar() {
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Documentation</h4>
-                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Complete manuals &amp; guides</span>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Documentation</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Explore the tools</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Getting Started Guide</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">CLI Integration Guide</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Deployment Playbooks</a>
+                        <Link to="/#how-it-works" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Getting started</Link>
+                        <Link to="/app/documentation" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Generate documentation</Link>
+                        <Link to="/app/deployment" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Deployment planner</Link>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Integrations</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Integrations</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Connect your workflows</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">GitHub Actions Setup</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">GitLab CI Templates</a>
-                        <a href="https://github.com" target="_blank" rel="noreferrer" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Slack Webhooks Setup</a>
+                        <Link to="/app/repo" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Analyze a GitHub repository</Link>
+                        <Link to="/app/api-generator" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Design an API</Link>
+                        <Link to="/app/database" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Design a database</Link>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Support &amp; Learning</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Support &amp; Learning</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">We are here to help</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Interactive Tutorials</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Video Walkthroughs</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-indigo-500 transition-colors font-sans">Help Support Desk</Link>
+                        <Link to="/ai-developer-tools" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Developer tools</Link>
+                        <Link to="/#faq" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">FAQ</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-neutral-300 hover:text-indigo-500 transition-colors font-sans">Help Support Desk</Link>
                       </div>
                     </div>
                   </>
@@ -692,40 +728,40 @@ export function Topbar() {
                   <>
                     {/* Col 1 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">About DevCanvas</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">About DevCanvas</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Empowering developers</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Our Mission &amp; Values</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Leadership Team</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Press &amp; Media Kit</Link>
+                        <Link to="/#features" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Platform features</Link>
+                        <Link to="/#how-it-works" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">How it works</Link>
+                        <Link to="/#pricing" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Pricing</Link>
                       </div>
                     </div>
 
                     {/* Col 2 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Careers</h4>
-                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Shape future of AI engineering</span>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Help</h4>
+                        <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Get help with your account</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Open Positions</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Working Culture</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Internships Program</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Contact support</Link>
+                        <Link to="/#faq" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">FAQ</Link>
+                        <Link to="/app/workspace" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Workspace</Link>
                       </div>
                     </div>
 
                     {/* Col 3 */}
                     <div className="space-y-4">
-                      <div className="pb-2.5 border-b border-slate-100">
-                        <h4 className="text-[14px] font-semibold text-slate-900 leading-none font-sans tracking-normal">Legal &amp; Terms</h4>
+                      <div className="pb-2.5 border-b border-border">
+                        <h4 className="text-[14px] font-semibold text-neutral-100 leading-none font-sans tracking-normal">Legal &amp; Terms</h4>
                         <span className="text-[11px] text-slate-400 mt-1.5 block leading-normal font-sans">Policies and trust details</span>
                       </div>
                       <div className="space-y-3 pl-1">
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Privacy Policy</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Terms of Service</Link>
-                        <Link to="/app/support" className="block text-[13px] font-medium text-slate-600 hover:text-amber-500 transition-colors font-sans">Security Overview</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Request privacy policy</Link>
+                        <Link to="/app/support" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Request terms of service</Link>
+                        <Link to="/#security" className="block text-[13px] font-medium text-neutral-300 hover:text-amber-500 transition-colors font-sans">Security overview</Link>
                       </div>
                     </div>
                   </>
@@ -733,20 +769,18 @@ export function Topbar() {
               </div>
 
               {/* Footer bar */}
-              <div className="bg-[#F6F7F9] border-t border-slate-100 px-6 py-3.5 flex items-center justify-between text-xs text-slate-500">
+              <div className="bg-background border-t border-border px-6 py-3.5 flex items-center justify-between text-xs text-neutral-400">
                 {activeMenu === "products" && (
-                  <Link to="/app/workspace" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-emerald-600 transition-colors font-sans">
-                    Install DevCanvas CLI &amp; API Plugins &rarr;
+                  <Link to="/app/workspace" className="flex items-center gap-1.5 font-semibold text-neutral-300 hover:text-emerald-300 transition-colors font-sans">
+                    Open workspace &rarr;
                   </Link>
                 )}
                 {activeMenu === "resources" && (
-                  <a href="https://discord.com" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-indigo-600 transition-colors font-sans">
-                    Join our Discord developer community lounge &rarr;
-                  </a>
+                  <Link to="/app/support" className="flex items-center gap-1.5 font-semibold text-neutral-300 hover:text-indigo-300 transition-colors font-sans">Contact support &rarr;</Link>
                 )}
                 {activeMenu === "company" && (
-                  <Link to="/app/support" className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-amber-600 transition-colors font-sans">
-                    Check our real-time system operations status page &rarr;
+                  <Link to="/app/support" className="flex items-center gap-1.5 font-semibold text-neutral-300 hover:text-amber-300 transition-colors font-sans">
+                    Open support &rarr;
                   </Link>
                 )}
               </div>

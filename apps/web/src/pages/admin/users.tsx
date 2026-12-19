@@ -37,7 +37,7 @@ export function AdminUsersPage() {
   const pageSize = 10;
 
   // React Query Hooks
-  const { data: profiles = [], isLoading: loading, refetch } = useAdminUsers({ sortBy, sortOrder });
+  const { data: profiles = [], isLoading: loading, isError, refetch } = useAdminUsers({ sortBy, sortOrder });
   const { mutateAsync: updateRole } = useUpdateUserRole();
   const { mutateAsync: updateStatus } = useUpdateUserStatus();
   const { mutateAsync: deleteUser } = useDeleteUser();
@@ -124,6 +124,8 @@ export function AdminUsersPage() {
 
   const totalPages = Math.ceil(filteredUsers.length / pageSize) || 1;
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  if (isError) return <p role="alert" className="p-6">User records unavailable. <button className="underline" onClick={() => refetch()}>Retry</button></p>;
 
   return (
     <div className="p-6 lg:p-10 space-y-8 text-left max-w-7xl mx-auto font-sans">
@@ -250,7 +252,7 @@ export function AdminUsersPage() {
                 {paginatedUsers.map((u) => {
                   const pCount = u.projectsCount;
                   const tCount = u.ticketsCount;
-                  const currentStatus = u.status || "active";
+                  const currentStatus = u.status;
 
                   return (
                     <tr key={u.id} className="hover:bg-white/[0.01] transition-all">
@@ -282,6 +284,7 @@ export function AdminUsersPage() {
                                 : "bg-rose-500/10 border-rose-500/30 text-rose-400"
                           )}
                         >
+                          {currentStatus === "unknown" && <option value="unknown" disabled>Unknown</option>}
                           <option value="active" className="bg-neutral-900 text-white">Active</option>
                           <option value="suspended" className="bg-neutral-900 text-white">Suspended</option>
                           <option value="banned" className="bg-neutral-900 text-white">Banned</option>
@@ -291,10 +294,11 @@ export function AdminUsersPage() {
                       {/* Role Selector */}
                       <td className="p-4">
                         <select
-                          value={u.role || "user"}
+                          value={u.role}
                           onChange={(e) => handleUpdateRole(u.id, e.target.value)}
                           className="bg-neutral-900 border border-white/10 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-orange-500 cursor-pointer"
                         >
+                          {u.role === "unknown" && <option value="unknown" disabled>Unknown</option>}
                           <option value="user">User</option>
                           <option value="admin">Admin</option>
                           <option value="support">Support</option>

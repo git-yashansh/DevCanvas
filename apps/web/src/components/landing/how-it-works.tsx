@@ -1,10 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useCardReveal } from "./use-card-reveal";
 import { motion } from "framer-motion";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 
-gsap.registerPlugin(ScrollTrigger);
 
 const steps = [
   {
@@ -31,22 +28,7 @@ const steps = [
 ];
 
 export function HowItWorks() {
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".step-card",
-        { opacity: 0, x: -40 },
-        {
-          opacity: 1, x: 0,
-          duration: 0.7, ease: "power3.out",
-          stagger: 0.15,
-          scrollTrigger: { trigger: ".steps-container", start: "top 80%", once: true },
-        },
-      );
-    }, ref);
-    return () => ctx.revert();
-  }, []);
+  const ref = useCardReveal(".steps-container", ".step-card", "left");
 
   return (
     <section id="how-it-works" ref={ref} className="relative py-32">

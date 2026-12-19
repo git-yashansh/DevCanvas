@@ -195,6 +195,7 @@ export function AdminAnalyticsPage() {
     }
   };
 
+  if (!isLoading && !metrics) return <p role="alert" className="p-6">Analytics unavailable. <button onClick={() => refetch()}>Retry</button></p>;
   if (isLoading || !metrics) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-3 text-neutral-400">
@@ -210,7 +211,7 @@ export function AdminAnalyticsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-5">
         <div>
           <h1 className="font-heading text-2xl font-black text-white tracking-wide">
-            SaaS Conversion &amp; Retention Analytics
+            Usage analytics
           </h1>
           <p className="text-sm text-neutral-400 mt-1">
             Monitor user active funnels, session metrics, regional geographics, and device hardware telemetry.
@@ -281,7 +282,7 @@ export function AdminAnalyticsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: "Total Users", val: metrics.totalUsers, desc: `${metrics.newUsersToday} registered today`, color: "text-orange-400" },
-              { label: "Monthly Active (MAU)", val: metrics.activeUsersMonth, desc: `Engagement: ${metrics.retentionRate}`, color: "text-indigo-400" },
+              { label: "Monthly Active (MAU)", val: metrics.activeUsersMonth, desc: `DAU / MAU: ${metrics.retentionRate}`, color: "text-indigo-400" },
               { label: "Total Projects", val: metrics.totalProjects, desc: `${metrics.projectsToday} created today`, color: "text-emerald-400" },
               { label: "Session Duration", val: metrics.avgSessionDuration, desc: "Avg active duration", color: "text-cyan-400" },
             ].map((item, idx) => (
@@ -322,31 +323,31 @@ export function AdminAnalyticsPage() {
               <div className="space-y-4 text-xs text-left">
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Monitor className="h-3.5 w-3.5 text-orange-400" /> Desktop Workstations</span>
-                    <span className="font-mono font-bold text-white">{metrics.desktopPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Monitor className="h-3.5 w-3.5 text-orange-400" /> Windows or Mac devices</span>
+                    <span className="font-mono font-bold text-white">{metrics.desktopPercent === null ? "No observations" : `${metrics.desktopPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-orange-500 rounded-full" style={{ width: `${metrics.desktopPercent}%` }} />
+                    <div className="h-full bg-orange-500 rounded-full" style={{ width: `${metrics.desktopPercent ?? 0}%` }} />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Compass className="h-3.5 w-3.5 text-indigo-400" /> Web Browsers</span>
-                    <span className="font-mono font-bold text-white">{metrics.browserPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Compass className="h-3.5 w-3.5 text-indigo-400" /> Chrome or Safari browsers</span>
+                    <span className="font-mono font-bold text-white">{metrics.browserPercent === null ? "No observations" : `${metrics.browserPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${metrics.browserPercent}%` }} />
+                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${metrics.browserPercent ?? 0}%` }} />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-emerald-400" /> International Traffic</span>
-                    <span className="font-mono font-bold text-white">{metrics.intlPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-emerald-400" /> Events outside the US</span>
+                    <span className="font-mono font-bold text-white">{metrics.intlPercent === null ? "No observations" : `${metrics.intlPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${metrics.intlPercent}%` }} />
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${metrics.intlPercent ?? 0}%` }} />
                   </div>
                 </div>
               </div>
@@ -481,7 +482,7 @@ export function AdminAnalyticsPage() {
           {/* User retention details */}
           <div className="lg:col-span-4 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-5">
             <div>
-              <span className="text-[10px] uppercase font-bold text-white tracking-wider block border-b border-white/5 pb-2">Retention &amp; Active User Counts</span>
+              <span className="text-[10px] uppercase font-bold text-white tracking-wider block border-b border-white/5 pb-2">Daily and monthly active users</span>
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="p-3.5 bg-neutral-900/50 rounded-xl border border-white/5">
                   <span className="text-[9.5px] text-neutral-500 uppercase font-mono block">Returning Users</span>

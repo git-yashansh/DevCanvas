@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
+import "./graphite-animated-background.css";
 
 interface GlowingDot {
   id: number;
@@ -18,48 +17,8 @@ const GLOWING_DOTS: GlowingDot[] = Array.from({ length: 45 }, (_, i) => ({
 }));
 
 export function GraphiteAnimatedBackground() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const dotsRef = useRef<(HTMLDivElement | null)[]>([]);
-
-  useEffect(() => {
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      dotsRef.current.forEach((el, index) => {
-        if (!el) return;
-
-        gsap.to(el, {
-          opacity: 0.7,
-          scale: 1.3,
-          duration: 2 + (index % 4),
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-          force3D: true,
-        });
-
-        gsap.to(el, {
-          x: index % 2 ? 15 : -15,
-          y: index % 3 ? 20 : -20,
-          duration: 12 + (index % 5),
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-          force3D: true,
-        });
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <div
-      ref={containerRef}
       className="
         absolute
         inset-0
@@ -132,10 +91,7 @@ export function GraphiteAnimatedBackground() {
       {GLOWING_DOTS.map((dot, i) => (
         <div
           key={dot.id}
-          ref={(el) => {
-            dotsRef.current[i] = el;
-          }}
-          className="absolute rounded-full bg-white"
+          className="workspace-particle absolute rounded-full bg-white"
           style={{
             left: `${dot.x}%`,
             top: `${dot.y}%`,
@@ -143,9 +99,11 @@ export function GraphiteAnimatedBackground() {
             height: dot.size,
             opacity: dot.baseOpacity,
             boxShadow: `0 0 ${dot.size * 3}px rgba(255,255,255,.7)`,
-            willChange: "transform, opacity",
-            transform: "translateZ(0)",
-          }}
+            animationDuration: [2 + (i % 4) + "s", 12 + (i % 5) + "s"].join(", "),
+            animationName: "workspace-pulse, workspace-drift",
+            "--drift-x": i % 2 ? "15px" : "-15px",
+            "--drift-y": i % 3 ? "20px" : "-20px",
+          } as React.CSSProperties}
         />
       ))}
 

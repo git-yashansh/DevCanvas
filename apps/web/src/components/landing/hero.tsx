@@ -1,7 +1,5 @@
-import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { gsap } from "gsap";
 import { ArrowUpRight, Sparkles, Cpu, Zap, Shield } from "lucide-react";
 
 /* ─── GSAP word blur-in ─────────────────────────────────────────────────── */
@@ -11,51 +9,6 @@ const HEADLINE_WORDS = [
   { text: "Secure.", gradient: false },
   { text: "Scale.", gradient: true },
 ];
-
-function useWordBlur(ref: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const words = el.querySelectorAll<HTMLSpanElement>(".hero-word");
-    gsap.set(words, { opacity: 0, filter: "blur(14px)", y: 32, rotationX: -15 });
-
-    let timeoutId: number;
-
-    const startAnimation = () => {
-      clearTimeout(timeoutId);
-      gsap.to(words, {
-        opacity: 1,
-        filter: "blur(0px)",
-        y: 0,
-        rotationX: 0,
-        duration: 0.8,
-        ease: "power4.out",
-        stagger: 0.11,
-        delay: 0.4,
-      });
-    };
-
-    if ((window as any).bgVideoLoaded) {
-      startAnimation();
-    } else {
-      const handleLoad = () => {
-        startAnimation();
-        window.removeEventListener("bg-video-loaded", handleLoad);
-      };
-      window.addEventListener("bg-video-loaded", handleLoad);
-
-      // Fallback timeout of 2.0 seconds in case video doesn't play/load
-      timeoutId = setTimeout(() => {
-        handleLoad();
-      }, 2000) as any;
-
-      return () => {
-        window.removeEventListener("bg-video-loaded", handleLoad);
-        clearTimeout(timeoutId);
-      };
-    }
-  }, [ref]);
-}
 
 /* ─── Marquee logos ─────────────────────────────────────────────────────── */
 const LOGOS = ["Vortex", "Nimbus", "Prysma", "Cirrus", "Kynder", "Halcyn", "Axion", "Nebul"];
@@ -72,9 +25,6 @@ const LOGO_COLORS = [
 
 /* ─── Hero ──────────────────────────────────────────────────────────────── */
 export function Hero() {
-  const headingRef = useRef<HTMLDivElement>(null);
-
-  useWordBlur(headingRef);
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-transparent">
@@ -92,8 +42,7 @@ export function Hero() {
           style={{
             width: 984,
             height: 527,
-            background: "rgba(6,4,15,0.88)",
-            filter: "blur(82px)",
+            background: "radial-gradient(ellipse, rgba(6,4,15,.88), transparent 72%)",
             borderRadius: "50%",
           }}
         />
@@ -117,13 +66,12 @@ export function Hero() {
           </motion.div>
 
           {/* Headline */}
-          <div ref={headingRef} className="w-full max-w-full text-center px-3 sm:px-5 mx-auto">
+          <div className="w-full max-w-full text-center px-3 sm:px-5 mx-auto">
             <h1 className="font-heading text-[clamp(2.75rem,7.2vw,9.25rem)] font-semibold tracking-tight text-white whitespace-nowrap leading-none lg:leading-[1.03]">
               {HEADLINE_WORDS.map((w, i) => (
                 <span
                   key={i}
                   className={`hero-word inline-block ${i < HEADLINE_WORDS.length - 1 ? "mr-2 sm:mr-3 lg:mr-4" : ""}`}
-                  style={{ willChange: "transform, opacity, filter", opacity: 0 }}
                 >
                   {w.gradient ? (
                     <span className="bg-gradient-to-r from-indigo-200 via-purple-300 to-indigo-400 bg-clip-text text-transparent">
@@ -176,15 +124,15 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.9 }}
             className="mt-8 flex flex-wrap items-center justify-center gap-4 text-sm font-medium text-white/85"
           >
-            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 backdrop-blur-md shadow-sm">
+            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 shadow-sm">
               <Zap className="h-4 w-4 text-indigo-400" />
               15-second generation
             </span>
-            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 backdrop-blur-md shadow-sm">
+            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 shadow-sm">
               <Shield className="h-4 w-4 text-indigo-400" />
               SOC 2 compliant
             </span>
-            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 backdrop-blur-md shadow-sm">
+            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/10 px-4 py-1.5 shadow-sm">
               <Cpu className="h-4 w-4 text-indigo-400" />
               No credit card needed
             </span>
@@ -199,9 +147,9 @@ export function Hero() {
           className="relative mx-auto mt-16 w-full max-w-6xl px-4 pb-24 sm:px-6"
         >
           {/* Window frame */}
-          <div className="liquid-glass relative overflow-hidden rounded-2xl border border-white/20 bg-white/[0.04] shadow-2xl backdrop-blur-3xl">
+          <div className="liquid-glass relative overflow-hidden rounded-2xl border border-white/20 bg-white/[0.04] shadow-2xl">
             {/* Window titlebar */}
-            <div className="flex h-11 items-center justify-between border-b border-white/15 bg-white/[0.06] backdrop-blur-xl px-4">
+            <div className="flex h-11 items-center justify-between border-b border-white/15 bg-white/[0.06] px-4">
               <div className="flex items-center gap-2">
                 <span className="h-3 w-3 rounded-full bg-red-500/70" />
                 <span className="h-3 w-3 rounded-full bg-yellow-500/70" />
@@ -278,7 +226,7 @@ export function Hero() {
                 </div>
 
                 {/* Prompt block */}
-                <div className="rounded-xl border border-white/10 bg-black/50 backdrop-blur-sm p-4 text-xs font-mono text-white/70 space-y-2">
+                <div className="rounded-xl border border-white/10 bg-black/50 p-4 text-xs font-mono text-white/70 space-y-2">
                   <div className="flex items-center justify-between text-white/40 text-[10px]">
                     <span>// GENERATION PROMPT</span>
                     <span>Gemini 2.5 Flash · 0.42s</span>
@@ -289,7 +237,7 @@ export function Hero() {
                 </div>
 
                 {/* Real Code Preview Block */}
-                <div className="rounded-xl border border-white/15 bg-black/60 backdrop-blur-md p-4 font-mono text-xs text-white/80 space-y-1.5 overflow-x-auto shadow-inner">
+                <div className="rounded-xl border border-white/15 bg-black/60 p-4 font-mono text-xs text-white/80 space-y-1.5 overflow-x-auto shadow-inner">
                   <div className="flex items-center justify-between text-[10px] text-white/40 border-b border-white/10 pb-2 mb-2">
                     <span>Generated Code (Architecture.tsx)</span>
                     <span className="text-emerald-400 font-medium">✔ Passed Typechecks & Linter</span>
@@ -308,21 +256,21 @@ export function Hero() {
 
                 {/* Feature stats cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
-                  <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 backdrop-blur-md p-3 flex items-center gap-3">
+                  <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 flex items-center gap-3">
                     <div className="h-8 w-8 rounded-lg bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center text-indigo-200 font-bold">14</div>
                     <div>
                       <p className="font-mono text-indigo-200 font-semibold text-xs">Microservices</p>
                       <p className="text-[10px] text-white/60">Auto-configured & Routed</p>
                     </div>
                   </div>
-                  <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 backdrop-blur-md p-3 flex items-center gap-3">
+                  <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-3 flex items-center gap-3">
                     <div className="h-8 w-8 rounded-lg bg-purple-500/25 border border-purple-400/30 flex items-center justify-center text-purple-200 font-bold">38</div>
                     <div>
                       <p className="font-mono text-purple-200 font-semibold text-xs">SQL Migrations</p>
                       <p className="text-[10px] text-white/60">PostgreSQL Strict Types</p>
                     </div>
                   </div>
-                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 backdrop-blur-md p-3 flex items-center gap-3">
+                  <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3 flex items-center gap-3">
                     <div className="h-8 w-8 rounded-lg bg-cyan-500/25 border border-cyan-400/30 flex items-center justify-center text-cyan-200 font-bold">0ms</div>
                     <div>
                       <p className="font-mono text-cyan-200 font-semibold text-xs">Zero Latency Cache</p>

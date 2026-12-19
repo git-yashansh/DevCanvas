@@ -298,6 +298,8 @@ export function AdminSecurityPage() {
   }
 
   // Segment allocations for dashboard metrics
+  if (loadIps || loadAlerts || loadSessions || loadLogins || loadFailed || loadLocks || loadRoles || loadUsers) return <p role="status" className="p-6">Loading security records...</p>;
+
   const activeSessionsCount = sessions.filter(s => s.status === "active").length;
   const adminSessionsCount = sessions.filter(s => {
     const prof = users.find(u => u.id === s.user_id);
@@ -339,9 +341,9 @@ export function AdminSecurityPage() {
       {/* Overview stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Active online Sessions", val: activeSessionsCount.toString(), change: `${adminSessionsCount} administrators online`, color: "text-emerald-400" },
-          { label: "Blocked IP Rules", val: blockedIps.length.toString(), change: "Firewall enabled", color: "text-rose-400" },
-          { label: "Failed attempts (24h)", val: failedattemptsToday.toString(), change: "Suspicious brute attempts", color: "text-amber-400" },
+          { label: "Active session records", val: activeSessionsCount.toString(), change: `${adminSessionsCount} active admin sessions`, color: "text-emerald-400" },
+          { label: "Blocked IP Rules", val: blockedIps.length.toString(), change: "Recorded block rules", color: "text-rose-400" },
+          { label: "Failed attempts (24h)", val: failedattemptsToday.toString(), change: "Recorded failed sign-ins", color: "text-amber-400" },
           { label: "Locked Accounts", val: lockoutsCount.toString(), change: "Brute protections", color: "text-indigo-400" },
         ].map((item, idx) => (
           <div key={idx} className="bg-gradient-to-b from-[#0a142c]/40 via-[#121319] to-[#121319] border border-blue-900/25 rounded-xl p-4 flex flex-col justify-between">

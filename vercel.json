@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "headers": [{
+    "source": "/app/code/:path*",
+    "headers": [
+      {"key":"Cross-Origin-Opener-Policy","value":"same-origin"},
+      {"key":"Cross-Origin-Embedder-Policy","value":"credentialless"}
+    ]
+  }],
   "rewrites": [
     {
       "source": "/:path*",

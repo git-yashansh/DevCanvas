@@ -19,25 +19,25 @@ const columns = [
       { label: "Database Designer", href: "/database-designer" },
       { label: "Knowledge Graph", href: "/knowledge-graph" },
       { label: "AI Developer Tools Hub", href: "/ai-developer-tools" },
-      { label: "Security Scanning", href: "/#features" },
+      { label: "Security Scanning", href: "/#security" },
     ],
   },
   {
     title: "Resources",
     links: [
-      { label: "Documentation", href: "/#faq" },
-      { label: "Changelog", href: "/#faq" },
+      { label: "Documentation", href: "/ai-documentation-generator" },
+      { label: "How it works", href: "/#how-it-works" },
       { label: "Contact Support", href: "mailto:support@devcanvas.com" },
-      { label: "System Status", href: "/#faq" },
+      { label: "FAQ", href: "/#faq" },
     ],
   },
   {
     title: "Legal",
     links: [
-      { label: "Privacy Policy", href: "/#faq" },
-      { label: "Terms of Service", href: "/#faq" },
-      { label: "Security Compliance", href: "/#faq" },
-      { label: "DPA", href: "/#faq" },
+      { label: "Privacy Policy", href: "" },
+      { label: "Terms of Service", href: "" },
+      { label: "Security overview", href: "/#security" },
+      { label: "DPA", href: "" },
     ],
   },
 ];
@@ -85,10 +85,12 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <a href={link.href}
+                    {link.href ? <Link to={link.href}
                       className="text-sm text-white/40 transition-colors hover:text-white/80">
                       {link.label}
-                    </a>
+                    </Link> : (
+                      <span className="text-sm text-white/40" title="Unavailable">{link.label} <small>(unavailable)</small></span>
+                    )}
                   </li>
                 ))}
               </ul>

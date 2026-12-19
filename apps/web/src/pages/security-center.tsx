@@ -1,3 +1,5 @@
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -351,7 +353,7 @@ export function SecurityCenterPage() {
       const { error: dbError } = await supabase
         .from("projects")
         .update({ security_report: analysis })
-        .eq("id", projectId);
+        .eq("id", projectId).select("id").single();
 
       if (dbError) throw dbError;
 
@@ -363,7 +365,7 @@ export function SecurityCenterPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      console.error(err);
+      setError("Could not save this result to your project. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -372,6 +374,7 @@ export function SecurityCenterPage() {
   async function handleAnalyze(text?: string) {
     const input = (text ?? prompt).trim();
     if (!input || analyzing) return;
+    if (input.length < 10) { setError("Describe your project in at least 10 characters."); return; }
     setError(null);
     setAnalyzing(true);
     setFinishedLoading(false);
@@ -457,12 +460,7 @@ export function SecurityCenterPage() {
   }, [prompt]);
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       <PageHeader
         title="Security Center"
         description="Describe your application stack and get an OWASP-aligned security analysis with actionable remediation."
@@ -470,7 +468,7 @@ export function SecurityCenterPage() {
           analysis ? (
             <div className="flex gap-2 relative">
               {projectId && (
-                <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
+                <Button variant="outline" size="sm" hidden={!projectId} onClick={handleSave} disabled={saving}>
                   {saved ? <Check className="h-4 w-4 text-success-400" /> : <Save className="h-4 w-4" />}
                   {saved ? "Saved" : saving ? "Saving..." : "Save to Project"}
                 </Button>
@@ -540,7 +538,8 @@ export function SecurityCenterPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -548,7 +547,8 @@ export function SecurityCenterPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
               backdropFilter: "blur(1px)",
             }}
           />

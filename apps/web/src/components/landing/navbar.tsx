@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Menu, X, ArrowUpRight } from "lucide-react";
@@ -8,7 +8,7 @@ import logoImg from "../../logo.png";
 const links = [
   { label: "Features", href: "/#features" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "Security", href: "/#features" },
+  { label: "Security", href: "/#security" },
   { label: "Pricing", href: "/#pricing" },
   { label: "FAQ", href: "/#faq" },
 ];
@@ -18,11 +18,26 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    function onScroll() { setScrolled(window.scrollY > 40); }
+    let previous: boolean | undefined;
+    function onScroll() {
+      const next = window.scrollY > 40;
+      if (previous === next) return;
+      previous = next;
+      setScrolled(next);
+    }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [open]);
 
   return (
     <motion.header
@@ -34,8 +49,8 @@ export function Navbar() {
       <nav className={cn(
         "mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border px-4 transition-all duration-500 sm:px-6",
         scrolled
-          ? "border-white/10 bg-background/80 shadow-xl shadow-black/30 backdrop-blur-2xl"
-          : "border-white/5 bg-white/3 backdrop-blur-md"
+          ? "border-white/10 bg-background/95 shadow-xl shadow-black/30 "
+          : "border-white/5 bg-background/85"
       )}>
         {/* Logo */}
         <Link to="/" className="flex items-center gap-4 group">
@@ -56,7 +71,7 @@ export function Navbar() {
         </Link>
 
         {/* Center nav — pill */}
-        <div className="hidden items-center gap-0.5 md:flex">
+        <div className="hidden items-center gap-0.5 lg:flex">
           {links.map((link) => (
             <a key={link.href} href={link.href}
               className="rounded-xl px-3.5 py-2 text-sm font-medium text-white/60 transition-colors hover:bg-white/8 hover:text-white">
@@ -66,7 +81,7 @@ export function Navbar() {
         </div>
 
         {/* Right actions */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <Link to="/sign-in"
             className="rounded-xl px-4 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white">
             Sign in
@@ -80,8 +95,8 @@ export function Navbar() {
 
         {/* Mobile toggle */}
         <button onClick={() => setOpen((v) => !v)}
-          className="rounded-lg p-2 text-white/70 hover:bg-white/8 md:hidden"
-          aria-label="Toggle menu">
+          className="rounded-lg p-2 text-white/70 hover:bg-white/8 lg:hidden"
+          aria-label="Toggle menu" aria-expanded={open}>
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </nav>
@@ -89,7 +104,7 @@ export function Navbar() {
       {/* Mobile menu */}
       {open ? (
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-          className="mx-auto mt-2 max-w-6xl overflow-hidden rounded-2xl border border-white/10 bg-background/95 p-4 backdrop-blur-2xl md:hidden">
+          className="mx-auto mt-2 max-w-6xl max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-background/95 p-4 backdrop-blur-2xl lg:hidden">
           <div className="flex flex-col gap-1">
             {links.map((link) => (
               <a key={link.href} href={link.href} onClick={() => setOpen(false)}

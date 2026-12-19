@@ -77,12 +77,12 @@ export interface DBMaintenanceLog {
 }
 
 export interface EnterpriseSettings {
-  globalApp: GlobalAppSettings;
+  globalApp: GlobalAppSettings | null;
   featureFlags: DBFeatureFlag[];
   apiKeys: DBApiKey[];
-  smtpSettings: DBSmtpSettings;
+  smtpSettings: DBSmtpSettings | null;
   rateLimits: DBRateLimit[];
-  storageSettings: DBStorageSettings;
+  storageSettings: DBStorageSettings | null;
   backups: DBBackupHistory[];
   maintenance: DBMaintenanceLog | null;
 }
@@ -109,49 +109,18 @@ export class SettingsService {
       supabase.from("maintenance_logs").select("*").order("started_at", { ascending: false }).limit(1)
     ]);
 
-    const defaultApp: GlobalAppSettings = {
-      app_name: "DevCanvas Pro",
-      logo_url: "",
-      support_email: "support@devcanvas.ai",
-      support_url: "https://devcanvas.ai/support",
-      privacy_url: "https://devcanvas.ai/privacy",
-      terms_url: "https://devcanvas.ai/terms",
-      default_role: "user",
-      timezone: "UTC",
-      language: "en",
-      theme: "dark",
-      currency: "USD",
-      date_format: "YYYY-MM-DD",
-      time_format: "HH:mm"
-    };
-
-    const globalApp = globalAppRes.data?.value ? (globalAppRes.data.value as GlobalAppSettings) : defaultApp;
+    const responses = [globalAppRes, flagsRes, apiKeysRes, smtpRes, rateRes, storageRes, backupsRes, maintRes];
+    const failed = responses.find(result => result.error);
+    if (failed?.error) throw failed.error;
+    const globalApp = globalAppRes.data?.value as GlobalAppSettings | null;
     const featureFlags = (flagsRes.data as DBFeatureFlag[]) || [];
     const apiKeys = (apiKeysRes.data as DBApiKey[]) || [];
     
-    const defaultSmtp: DBSmtpSettings = {
-      id: "default",
-      host: "smtp.sendgrid.net",
-      port: 587,
-      username: "apikey",
-      encrypted_password: "SG.••••••••••••",
-      sender_name: "DevCanvas Operations",
-      sender_email: "noreply@devcanvas.ai",
-      reply_to: "support@devcanvas.ai",
-      enable_ssl: false,
-      enable_tls: true
-    };
-    const smtpSettings = smtpRes.data ? (smtpRes.data as DBSmtpSettings) : defaultSmtp;
+    const smtpSettings = smtpRes.data as DBSmtpSettings | null;
 
     const rateLimits = (rateRes.data as DBRateLimit[]) || [];
 
-    const defaultStorage: DBStorageSettings = {
-      id: "default",
-      storage_limit_bytes: 10737418240,
-      upload_size_limit_bytes: 52428800,
-      allowed_extensions: ["zip", "tar", "gz", "png", "jpg", "pdf", "json", "md"]
-    };
-    const storageSettings = storageRes.data ? (storageRes.data as DBStorageSettings) : defaultStorage;
+    const storageSettings = storageRes.data as DBStorageSettings | null;
     const backups = (backupsRes.data as DBBackupHistory[]) || [];
     const maintenance = maintRes.data && maintRes.data.length > 0 ? (maintRes.data[0] as DBMaintenanceLog) : null;
 
@@ -206,13 +175,7 @@ export class SettingsService {
   }
 
   static async createBackup(): Promise<void> {
-    const filename = `devcanvas_backup_${new Date().toISOString().slice(0, 10)}.tar.gz`;
-    const { error } = await supabase.from("backup_history").insert({
-      filename,
-      backup_size: Math.floor(40000000 + Math.random() * 10000000),
-      status: "success"
-    });
-    if (error) throw error;
+    throw new Error("No backup provider is configured.");
   }
 
   static async deleteBackup(id: string): Promise<void> {
@@ -225,7 +188,7 @@ export class SettingsService {
       enabled,
       enabled_by: actorId,
       reason,
-      expected_finish: enabled ? new Date(Date.now() + 2 * 3600 * 1000).toISOString() : null
+      expected_finish: null
     });
     if (error) throw error;
   }

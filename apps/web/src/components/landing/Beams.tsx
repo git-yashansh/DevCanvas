@@ -47,7 +47,7 @@ function extendMaterial(BaseMaterial: any, cfg: any) {
 }
 
 const CanvasWrapper = ({ children }: { children: React.ReactNode }) => (
-  <Canvas dpr={[1, 2]} frameloop="demand" className="beams-container">
+  <Canvas dpr={1} frameloop="demand" className="beams-container">
     {children}
   </Canvas>
 );

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import {Answer} from "@/components/ai-answer";
+import { ChatHistory, useChatPosition } from "@/components/dashboard/chat-history";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Send, Loader2, Sparkles, User, Trash2, AlertCircle } from "lucide-react";
 import { Button, Input } from "@ui/index";
-import { useChatMessages, useSendMessage, useDeleteChatMessages, chatKeys } from "@/lib/queries/chat";
-import { useQueryClient } from "@tanstack/react-query";
+import { useChatMessages, useSendMessage, useDeleteChatMessages } from "@/lib/queries/chat";
 import { supabase } from "@/lib/supabase";
 import { cn, formatRelative } from "@utils/index";
 
@@ -15,20 +16,16 @@ const SUGGESTIONS = [
 ];
 
 export function ChatPanel({ projectId }: { projectId: string }) {
-  const { data: messages, isLoading } = useChatMessages(projectId);
+  const history = useChatMessages(projectId);
+  const { data: messages, isLoading } = history;
   const sendMessage = useSendMessage();
   const deleteMessages = useDeleteChatMessages();
-  const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages, isGenerating]);
+  useChatPosition(scrollRef, projectId, messages?.at(-1)?.id);
 
   async function handleSend(text?: string) {
     const content = (text ?? input).trim();
@@ -88,13 +85,7 @@ export function ChatPanel({ projectId }: { projectId: string }) {
       const data = await res.json();
       if (!data.reply) throw new Error("No reply from AI.");
 
-      await supabase.from("chat_messages").insert({
-        project_id: projectId,
-        role: "assistant",
-        content: data.reply,
-      });
-
-      await queryClient.invalidateQueries({ queryKey: chatKeys.messages(projectId) });
+      await sendMessage.mutateAsync({ projectId, role: "assistant", content: data.reply });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to get AI response.");
     } finally {
@@ -132,9 +123,10 @@ export function ChatPanel({ projectId }: { projectId: string }) {
       </div>
 
       <div
-        ref={scrollRef}
+        ref={scrollRef} data-message-viewport=""
         className="flex-1 space-y-4 overflow-y-auto rounded-xl border border-border bg-surface p-4"
       >
+        <ChatHistory key={projectId} history={history} viewport={scrollRef} />
         {isLoading ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
@@ -187,7 +179,7 @@ export function ChatPanel({ projectId }: { projectId: string }) {
                     : "border border-border bg-surface-2 text-neutral-200",
                 )}
               >
-                <div className="whitespace-pre-wrap">{msg.content}</div>
+                {msg.role==="assistant" ? <Answer text={msg.content} /> : <div className="whitespace-pre-wrap">{msg.content}</div>}
                 <p className="mt-1.5 text-xs text-neutral-400 font-mono">
                   {formatRelative(msg.created_at)}
                 </p>

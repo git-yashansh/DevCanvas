@@ -32,14 +32,15 @@ export class UserService {
 
     const [
       { data: profilesData, error: profilesError },
-      { data: projectsData },
-      { data: ticketsData }
+      { data: projectsData, error: projectsError },
+      { data: ticketsData, error: ticketsError }
     ] = await Promise.all([
       supabase.from("profiles").select("*").order(sortBy, { ascending: sortOrder === "asc" }),
       supabase.from("projects").select("owner_id"),
       supabase.from("support_tickets").select("user_id")
     ]);
 
+    if (projectsError || ticketsError) throw projectsError || ticketsError;
     if (profilesError) throw profilesError;
 
     const projectCounts: Record<string, number> = {};
@@ -61,10 +62,10 @@ export class UserService {
       email: user.email,
       full_name: user.full_name,
       avatar_url: user.avatar_url,
-      role: user.role || "user",
-      status: user.status || "active",
+      role: user.role || "unknown",
+      status: user.status || "unknown",
       created_at: user.created_at,
-      last_seen: user.last_seen || user.created_at,
+      last_seen: user.last_seen || "",
       projectsCount: projectCounts[user.id] || 0,
       ticketsCount: ticketCounts[user.id] || 0,
     }));
@@ -73,9 +74,9 @@ export class UserService {
   static async getUserDetails(id: string): Promise<UserDetails> {
     const [
       { data: profile, error: profileErr },
-      { data: ticketsData },
-      { data: notifData },
-      { count: projectsCount }
+      { data: ticketsData, error: ticketsError },
+      { data: notifData, error: notificationsError },
+      { count: projectsCount, error: projectsError }
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
       supabase.from("support_tickets").select("*").eq("user_id", id).order("created_at", { ascending: false }),
@@ -83,6 +84,7 @@ export class UserService {
       supabase.from("projects").select("*", { count: "exact", head: true }).eq("owner_id", id)
     ]);
 
+    if (projectsError || ticketsError || notificationsError) throw projectsError || ticketsError || notificationsError;
     if (profileErr) throw profileErr;
     if (!profile) throw new Error("User profile not found");
 

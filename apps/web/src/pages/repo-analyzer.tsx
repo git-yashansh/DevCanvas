@@ -1,3 +1,6 @@
+import { RepositoryEvidence } from "./repository-evidence";
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -63,365 +66,6 @@ interface RepoFile {
   layer: "Component" | "Hook" | "Service" | "API" | "Database Layer" | "Root";
 }
 
-const REPO_EXPLORER_FILES: Record<string, RepoFile> = {
-  "src": {
-    id: "src",
-    name: "src",
-    type: "folder",
-    path: "src",
-    purpose: "Application source files containing code directories, pages, and utilities.",
-    responsibilities: ["Core bootstrapping", "Imports organization"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "Medium",
-    loc: 2450,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "Main root codebase context containing routing, UI components, custom React hooks, API logic client classes, and business operations.",
-    improvements: ["Prune dead configuration variables", "Introduce sub-features packaging"],
-    layer: "Root"
-  },
-  "src-app": {
-    id: "src-app",
-    name: "App.tsx",
-    type: "file",
-    path: "src/App.tsx",
-    purpose: "Mounts the main application wrapper, initializes state providers and layout contexts.",
-    responsibilities: ["Global Providers binding", "Global style imports"],
-    imports: ["react", "framer-motion", "src-router", "src-auth-hook"],
-    exports: ["App"],
-    functions: ["App()"],
-    classes: [],
-    hooks: ["useAuth"],
-    components: ["App", "AuthProvider", "ThemeProvider"],
-    complexity: "Low",
-    loc: 48,
-    dependencies: ["src-router", "src-auth-hook"],
-    dependents: [],
-    aiSummary: "Initial entry file for mounting CSS styling frameworks, binding Auth0 / Supabase session layers, and injecting routes controller instances.",
-    improvements: ["Split large inline ThemeProvider setups to a separate settings class."],
-    layer: "Component"
-  },
-  "src-router": {
-    id: "src-router",
-    name: "Router.tsx",
-    type: "file",
-    path: "src/Router.tsx",
-    purpose: "Handles route declarations, paths resolution, lazy-loading, and private guard bindings.",
-    responsibilities: ["Paths parsing", "Auth gates checks"],
-    imports: ["react-router-dom", "src-auth-hook", "src-dashboard-page"],
-    exports: ["AppRouter"],
-    functions: ["AppRouter()"],
-    classes: [],
-    hooks: ["useAuth"],
-    components: ["AppRouter", "PrivateRoute"],
-    complexity: "Medium",
-    loc: 84,
-    dependencies: ["src-auth-hook", "src-dashboard-page"],
-    dependents: ["src-app"],
-    aiSummary: "Orchestrator map matching paths configurations with target lazy-loaded layout bundles. Direct dependency on useAuth hooks for private route constraints.",
-    improvements: ["Migrate route maps to structural object config parameters rather than JSX markup loops."],
-    layer: "Component"
-  },
-  "src-components": {
-    id: "src-components",
-    name: "components",
-    type: "folder",
-    path: "src/components",
-    purpose: "Hosts reusable UI elements, common layout widgets, and atomic UI cards.",
-    responsibilities: ["Visual rendering", "Data presentation layers"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "Medium",
-    loc: 1120,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "Visual modular components directory. Contains layout sidebars, user headers, stats indicators, and list tables.",
-    improvements: ["Prune unused design files", "Apply Storybook unit templates."],
-    layer: "Component"
-  },
-  "src-dashboard-comp": {
-    id: "src-dashboard-comp",
-    name: "Dashboard.tsx",
-    type: "file",
-    path: "src/components/Dashboard.tsx",
-    purpose: "Primary visual widget orchestrating project statistics charts and list states.",
-    responsibilities: ["Telemetry grids coordination", "Fetch triggers coordination"],
-    imports: ["react", "src-fetch-hook", "src-user-service"],
-    exports: ["DashboardView"],
-    functions: ["DashboardView()", "calculateMetrics()"],
-    classes: [],
-    hooks: ["useFetch"],
-    components: ["DashboardView", "MetricsCard", "StatsChart"],
-    complexity: "High",
-    loc: 180,
-    dependencies: ["src-fetch-hook", "src-user-service"],
-    dependents: ["src-router"],
-    aiSummary: "The visual controller coordinates user charts dashboards, fetching metrics via custom useFetch hooks mapping user payloads.",
-    improvements: ["Extract calculateMetrics to a separate helper class.", "De-duplicate repeated state callbacks."],
-    layer: "Component"
-  },
-  "src-hooks": {
-    id: "src-hooks",
-    name: "hooks",
-    type: "folder",
-    path: "src/hooks",
-    purpose: "Directory containing custom stateful react hooks.",
-    responsibilities: ["Custom State abstractions", "Side effects management"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "Low",
-    loc: 190,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "Encapsulates react hooks abstractions to simplify API query structures and authentication verification bindings.",
-    improvements: ["Write unified test mock specs for hooks pipelines."],
-    layer: "Hook"
-  },
-  "src-auth-hook": {
-    id: "src-auth-hook",
-    name: "useAuth.ts",
-    type: "file",
-    path: "src/hooks/useAuth.ts",
-    purpose: "Monitors active auth sessions tokens, user payloads, login, and signout handlers.",
-    responsibilities: ["JWT token storage parsing", "Credentials verification"],
-    imports: ["react", "src-api-client"],
-    exports: ["useAuth", "AuthProvider"],
-    functions: ["useAuth()", "login()", "logout()"],
-    classes: [],
-    hooks: ["useAuth"],
-    components: [],
-    complexity: "Medium",
-    loc: 72,
-    dependencies: ["src-api-client"],
-    dependents: ["src-app", "src-router"],
-    aiSummary: "Extracts identity logic to local contexts, saving access tokens to browser states and querying Auth payloads.",
-    improvements: ["Rotate refresh tokens automatically inside interceptors.", "Clear local caches on user signout."],
-    layer: "Hook"
-  },
-  "src-fetch-hook": {
-    id: "src-fetch-hook",
-    name: "useFetch.ts",
-    type: "file",
-    path: "src/hooks/useFetch.ts",
-    purpose: "Simple async client hook caching resource calls and mapping JSON responses.",
-    responsibilities: ["Queries caching", "Error states mapping"],
-    imports: ["react", "src-api-client"],
-    exports: ["useFetch"],
-    functions: ["useFetch()"],
-    classes: [],
-    hooks: ["useFetch"],
-    components: [],
-    complexity: "Low",
-    loc: 45,
-    dependencies: ["src-api-client"],
-    dependents: ["src-dashboard-comp"],
-    aiSummary: "General-purpose query wrapper containing caching arrays, retry configs, and request rate-limiting logic.",
-    improvements: ["Implement request cancellation handlers using AbortController."],
-    layer: "Hook"
-  },
-  "src-services": {
-    id: "src-services",
-    name: "services",
-    type: "folder",
-    path: "src/services",
-    purpose: "Hosts business logic layer, payment scripts, and API wrappers.",
-    responsibilities: ["Business rules logic", "Gateway integrations routing"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "Medium",
-    loc: 540,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "The core service layer managing calculations, storage abstractions, data mapper triggers, and Stripe payment transactions.",
-    improvements: ["Prune redundant helper maps.", "Move hardcoded payload strings to configuration environments."],
-    layer: "Service"
-  },
-  "src-user-service": {
-    id: "src-user-service",
-    name: "userService.ts",
-    type: "file",
-    path: "src/services/userService.ts",
-    purpose: "Executes client operations: password resets, profile audits, and payment cards validation.",
-    responsibilities: ["Payloads mapping", "Data transformation checks"],
-    imports: ["src-api-client"],
-    exports: ["UserService"],
-    functions: ["getUserProfile()", "updateProfile()", "validateSubscription()"],
-    classes: ["UserServiceClass"],
-    hooks: [],
-    components: [],
-    complexity: "High",
-    loc: 130,
-    dependencies: ["src-api-client"],
-    dependents: ["src-dashboard-comp"],
-    aiSummary: "Provides core profile controllers, sanitizing inputs, validating webhook credentials, and sending queries to API clients.",
-    improvements: ["Split validation logics to a distinct schema helper.", "Implement retry strategies for transient network drops."],
-    layer: "Service"
-  },
-  "src-api": {
-    id: "src-api",
-    name: "api",
-    type: "folder",
-    path: "src/api",
-    purpose: "Gateway config containing base interceptors, HTTP mappings, and header injections.",
-    responsibilities: ["Axios client instances setup", "Retry logic policies configurations"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "Low",
-    loc: 180,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "Manages server client configs, mapping base URLs, handling JWT headers, and routing HTTP exceptions.",
-    improvements: ["Remove hardcoded API target URLs.", "Configure telemetry profiling hooks."],
-    layer: "API"
-  },
-  "src-api-client": {
-    id: "src-api-client",
-    name: "apiClient.ts",
-    type: "file",
-    path: "src/api/apiClient.ts",
-    purpose: "Unified API client with Axios wrapper injecting credentials and logging errors.",
-    responsibilities: ["Header injection", "Telemetry logging", "HTTP dispatching"],
-    imports: [],
-    exports: ["apiClient"],
-    functions: ["get()", "post()", "put()", "delete()"],
-    classes: ["ApiClientWrapper"],
-    hooks: [],
-    components: [],
-    complexity: "Medium",
-    loc: 95,
-    dependencies: ["src-db-layer"],
-    dependents: ["src-auth-hook", "src-fetch-hook", "src-user-service"],
-    aiSummary: "Base HTTP layer providing parameterized request blocks, standard status checks, and token rotations.",
-    improvements: ["Implement automated retry policies for 5xx status failures.", "Bind request trace IDs to headers."],
-    layer: "API"
-  },
-  "src-db": {
-    id: "src-db",
-    name: "database",
-    type: "folder",
-    path: "src/database",
-    purpose: "Database layers configuring PostgreSQL client pools and mapping ORM schemas.",
-    responsibilities: ["SQL tables definition", "Entity models definition", "Client connection hooks"],
-    imports: [],
-    exports: [],
-    functions: [],
-    classes: [],
-    hooks: [],
-    components: [],
-    complexity: "High",
-    loc: 480,
-    dependencies: [],
-    dependents: [],
-    aiSummary: "Encapsulates tables models mapping, row schemas parsing, database connection pooling configurations, and migrators.",
-    improvements: ["Enable pooling optimizations.", "Audit row-level access parameters."],
-    layer: "Database Layer"
-  },
-  "src-db-layer": {
-    id: "src-db-layer",
-    name: "dbClient.ts",
-    type: "file",
-    path: "src/database/dbClient.ts",
-    purpose: "Instantiates connection pools, configures SSL variables, and queries transactional tables.",
-    responsibilities: ["Database connection initialization", "Query dispatching"],
-    imports: ["pg"],
-    exports: ["dbQuery"],
-    functions: ["dbQuery()", "getTransactionPool()"],
-    classes: ["DatabasePoolManager"],
-    hooks: [],
-    components: [],
-    complexity: "High",
-    loc: 110,
-    dependencies: [],
-    dependents: ["src-api-client"],
-    aiSummary: "The foundational layer querying relational pools, mapping response columns, logging SQL latencies, and terminating processes.",
-    improvements: ["Implement query caching maps.", "Configure automated connection state monitors."],
-    layer: "Database Layer"
-  }
-};
-
-const UNDERSTAND_REPLAY_STEPS = [
-  {
-    targetId: "src",
-    label: "Step 1: Codebase Entry Root (src/)",
-    explainer: "Bootstrapping source root folder directory containing layout contexts, client modules, configuration schemas, and assets."
-  },
-  {
-    targetId: "src-app",
-    label: "Step 2: Startup Controller (App.tsx)",
-    explainer: "App.tsx handles core startup, binding global providers, mounting React Context parameters, and managing styling files imports."
-  },
-  {
-    targetId: "src-router",
-    label: "Step 3: Route Ingress Manager (Router.tsx)",
-    explainer: "Routing manager dispatches url paths, lazy loads view pages, checks authentication, and mounts guard gateways."
-  },
-  {
-    targetId: "src-dashboard-comp",
-    label: "Step 4: Layout Widget (Dashboard.tsx)",
-    explainer: "Dashboard component coordinates primary telemetry widgets, statistics graphs, and layout cards."
-  },
-  {
-    targetId: "src-fetch-hook",
-    label: "Step 5: Query Hook (useFetch.ts)",
-    explainer: "Dashboard coordinates API query streams and request statuses by calling general-purpose fetching hook useFetch."
-  },
-  {
-    targetId: "src-auth-hook",
-    label: "Step 6: Session Tracker (useAuth.ts)",
-    explainer: "useAuth evaluates JSON Web Tokens signatures validation, handles cookie storage, and saves state configurations."
-  },
-  {
-    targetId: "src-user-service",
-    label: "Step 7: Business Manager (userService.ts)",
-    explainer: "userService maps parameters, checks subscription flags, and triggers API clients callbacks."
-  },
-  {
-    targetId: "src-api-client",
-    label: "Step 8: Network Gateway (apiClient.ts)",
-    explainer: "Base API client parses query strings, serializes payload JSON objects, and handles credentials headers."
-  },
-  {
-    targetId: "src-db-layer",
-    label: "Step 9: Database Engine (dbClient.ts)",
-    explainer: "Database client validates query configurations, locks subnets pools, queries tables, and returns data payloads."
-  }
-];
-
-const CODE_QUALITY_ISSUES = [
-  { file: "src/components/Dashboard.tsx", smell: "Cyclomatic Complexity (Score: 24)", severity: "High", impact: "Hard to test", recommendation: "Extract statistics mapper routines into static utility functions." },
-  { file: "src/services/userService.ts", smell: "Long Module (LOC: 130)", severity: "Medium", impact: "Low readability", recommendation: "Split profile controller methods into separate profile/subscription classes." },
-  { file: "src/database/dbClient.ts", smell: "Deep Nesting in Transaction", severity: "High", impact: "Pool leaks risk", recommendation: "Refactor nested transaction promises into await try-catch blocks." },
-  { file: "src/Router.tsx", smell: "Hardcoded Route Guards", severity: "Low", impact: "Low flexibility", recommendation: "Move routing definitions to a JSON configuration model." }
-];
-
-const COMPLIANCE_SECURITY_ITEMS = [
-  { title: "Circular Dependency Detected", details: "src/hooks/useAuth.ts âž” src/api/apiClient.ts âž” src/hooks/useAuth.ts", type: "Circular dependency" },
-  { title: "Unused imports inside Router.tsx", details: "import { AlertCircle } from 'lucide-react' is unused", type: "Dead imports" },
-  { title: "Duplicate mapping utility functions", details: "formatDate() exists inside both helpers.ts and format.ts", type: "Redundancy" },
-  { title: "Unprotected database credentials", details: "SSL fallback allowed without strict environment variables requirements", type: "Security Risk" }
-];
-
 export function RepoAnalyzerPage() {
   const [searchParams] = useSearchParams();
   const { session } = useAuth();
@@ -436,6 +80,11 @@ export function RepoAnalyzerPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+
+  const nodes = useMemo(() => Object.values(repoFiles).map((file,index) => ({
+    id:file.id, name:file.name, type:file.layer || file.type, col:1 + index % 5, row:1 + Math.floor(index / 5),
+    targetId:file.id, label:file.path, explainer:file.aiSummary || file.purpose,
+  })), [repoFiles]);
 
   // Explorer states
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
@@ -475,7 +124,7 @@ export function RepoAnalyzerPage() {
     if (!isReplaying) return;
     const interval = setInterval(() => {
       setReplayStepIndex((prev) => {
-        if (prev >= UNDERSTAND_REPLAY_STEPS.length - 1) {
+        if (prev >= nodes.length - 1) {
           setIsReplaying(false);
           return prev;
         }
@@ -483,7 +132,7 @@ export function RepoAnalyzerPage() {
       });
     }, playbackSpeed);
     return () => clearInterval(interval);
-  }, [isReplaying, playbackSpeed]);
+  }, [isReplaying, playbackSpeed, nodes.length]);
 
   const handleStartReplay = () => {
     setIsReplaying(true);
@@ -496,7 +145,7 @@ export function RepoAnalyzerPage() {
 
   const handleStepReplay = () => {
     setIsReplaying(false);
-    setReplayStepIndex((prev) => (prev >= UNDERSTAND_REPLAY_STEPS.length - 1 ? 0 : prev + 1));
+    setReplayStepIndex((prev) => (prev >= nodes.length - 1 ? 0 : prev + 1));
   };
 
   const handleResetReplay = () => {
@@ -505,7 +154,10 @@ export function RepoAnalyzerPage() {
   };
 
   const handleAnalyze = async () => {
-    if (!repoUrl.trim()) return;
+    if (!repoUrl.trim() || generating) return;
+    handleResetReplay();
+    setSelectedFileId(null);
+    setHoveredFileId(null);
     setError(null);
     setGenerating(true);
     setFinishedLoading(false);
@@ -513,16 +165,24 @@ export function RepoAnalyzerPage() {
     setRepoFiles({});
 
     try {
-      const data = await aiQueue.enqueue('analyze-repository', repoUrl, { prompt: repoUrl });
+      const url = repoUrl.trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").split(/[?#]/)[0].replace(/\/$/, "").replace(/\.git$/i, "");
+      if (!/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(url) || /\/\.{1,2}$/.test(url)) throw Error("Enter a GitHub repository URL or owner/repository.");
+      const normalized = "https://github.com/" + url;
+      const data = await aiQueue.enqueue('analyze-repository', normalized, { repoUrl: normalized });
       if (!data.analysis) throw new Error("No analysis returned from AI.");
 
       const analysis = data.analysis;
 
       // Build repoFiles map from AI-generated files list
       if (Array.isArray(analysis.files) && analysis.files.length > 0) {
-        const filesMap: Record<string, RepoFile> = {};
+        const filesMap: Record<string, RepoFile> = Object.create(null);
         analysis.files.forEach((f: any) => {
-          if (f.id) filesMap[f.id] = f as RepoFile;
+          if (!f?.id || typeof f.path !== "string") return;
+          const file = { ...f, type:f.type === "folder" ? "folder" : "file", name:f.name || f.path.split("/").pop() };
+          for (const key of ["dependencies","dependents","responsibilities","imports","exports","functions","classes","hooks","components","improvements","children"]) {
+            file[key] = Array.isArray(f[key]) ? f[key].filter((v:unknown) => typeof v === "string") : [];
+          }
+          filesMap[f.id] = file;
         });
         setRepoFiles(filesMap);
       }
@@ -546,22 +206,17 @@ export function RepoAnalyzerPage() {
   }, [selectedFileId, repoFiles]);
 
   const replayActiveId = useMemo(() => {
-    if (replayStepIndex >= 0 && replayStepIndex < UNDERSTAND_REPLAY_STEPS.length) {
-      return UNDERSTAND_REPLAY_STEPS[replayStepIndex].targetId;
+    if (replayStepIndex >= 0 && replayStepIndex < nodes.length) {
+      return nodes[replayStepIndex].targetId;
     }
     return null;
-  }, [replayStepIndex]);
+  }, [replayStepIndex, nodes]);
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       <PageHeader
         title="Repository Analyzer"
-        description="Connect any public GitHub repository to map dependencies, detect code smells, and scan structure vulnerabilities."
+        description="Explore the structure and dependencies of a public GitHub repository."
       />
 
       {/* ── TOP REPOSITORY LINK INPUT BOX ── */}
@@ -594,7 +249,8 @@ export function RepoAnalyzerPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -602,7 +258,8 @@ export function RepoAnalyzerPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
               backdropFilter: "blur(1px)",
             }}
           />
@@ -679,12 +336,13 @@ export function RepoAnalyzerPage() {
               </Button>
             </div>
             <p className="text-sm font-medium text-neutral-400">
-              Supports public GitHub repository links. Maps source directory structure, identifies dependencies, and audits code smells.
+              AI estimates are based on repository metadata, file paths, README and package.json. Test counts reflect filenames only.
             </p>
           </div>
         </div>
       </div>
 
+      {error && <p role="alert" className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
       <AnimatePresence mode="wait">
         {generating && !finishedLoading ? (
           <div className="mt-8 py-12 bg-transparent border-none">
@@ -696,55 +354,18 @@ export function RepoAnalyzerPage() {
             animate={{ opacity: 1, y: 0 }}
             className="mt-8 space-y-8"
           >
-            {/* 1. Health Dashboard Header */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col items-center justify-center text-center">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-indigo-400 flex items-center gap-1"><Award className="h-3 w-3" /> Health Score</span>
-                <span className="text-3xl font-heading font-black text-white mt-1">{report.score}%</span>
-                <Badge variant="outline" className={cn("text-[9px] font-bold mt-1",
-                  report.score >= 80 ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400" :
-                  report.score >= 60 ? "bg-warning-500/10 border-warning-500/20 text-warning-400" :
-                  "bg-danger-500/10 border-danger-500/20 text-danger-400"
-                )}>
-                  {report.score >= 80 ? "Excellent" : report.score >= 60 ? "Moderate" : "Needs Work"}
-                </Badge>
-              </div>
-
-              {[
-                { label: "Maintainability Index", val: report.maintainability, status: report.maintainability >= 80 ? "High" : report.maintainability >= 60 ? "Moderate" : "Low" },
-                { label: "Architecture Integrity", val: report.architecture, status: report.architecture >= 80 ? "Clean" : report.architecture >= 60 ? "Moderate" : "Fragmented" },
-                { label: "Test Coverage", val: report.testCoverage, status: report.testCoverage >= 70 ? "Good" : report.testCoverage >= 40 ? "Partial" : "Needs Work" },
-                { label: "Documentation Index", val: report.documentation, status: report.documentation >= 70 ? "Good" : report.documentation >= 40 ? "Partial" : "Poor" }
-              ].map((m) => (
-                <div key={m.label} className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col justify-between text-left">
-                  <div>
-                    <span className="text-[9.5px] uppercase font-bold tracking-wider text-neutral-500">{m.label}</span>
-                    <span className="text-xl font-heading font-extrabold text-white block mt-1">{m.val}%</span>
-                  </div>
-                  <div className="mt-2 space-y-1">
-                    <div className="w-full bg-neutral-950 h-1 rounded-full overflow-hidden">
-                      <div className={cn("h-full", m.val >= 70 ? "bg-primary-500" : m.val >= 40 ? "bg-warning-500" : "bg-danger-500")} style={{ width: `${m.val}%` }} />
-                    </div>
-                    <span className="text-[9px] text-neutral-500 font-bold block">{m.status}</span>
-                  </div>
-                </div>
-              ))}
-
-              <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col justify-center text-left">
-                <span className="text-[9.5px] uppercase font-bold tracking-wider text-warning-400">Technical Debt</span>
-                <span className="text-xl font-heading font-extrabold text-white mt-1">~{report.technicalDebt} Days</span>
-                <span className="text-[9px] text-neutral-500 mt-1 block">estimated refactoring logs</span>
-              </div>
-            </div>
-
+            {report.evidence && <RepositoryEvidence key={report.evidence.ref} data={report.evidence} report={report} />}
+            {report.partialReason && <p role="status" className="text-sm text-amber-300">{report.partialReason}</p>}
+            {nodes.length > 0 && <div className="space-y-4">
+            <p className="text-xs text-neutral-400">AI walkthrough of selected paths. Relationships and file responsibilities are inferred from metadata.</p>
             {/* 2. Walkthrough Exploration Controls bar */}
             <div className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-4 text-left flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-[9px] font-bold bg-primary-500/10 border-primary-500/20 text-primary-400">Walkthrough Replay</Badge>
-                  <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-200">Interactive Architecture Replay</h3>
+                  <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-200">Selected files</h3>
                 </div>
-                <p className="text-[10.5px] text-neutral-500">Trace layers workflow mapping from components routing queries to database connection pools.</p>
+                <p className="text-[10.5px] text-neutral-500">Follow the selected paths in order or open a file for its AI summary.</p>
               </div>
 
               <div className="flex items-center gap-2.5">
@@ -772,7 +393,7 @@ export function RepoAnalyzerPage() {
                   <Button
                     variant="gradient"
                     size="sm"
-                    onClick={handleStartReplay}
+                    disabled={!nodes.length} onClick={handleStartReplay}
                     className="flex items-center gap-1 h-8 text-[11px]"
                   >
                     <Play className="h-3.5 w-3.5" />
@@ -783,7 +404,7 @@ export function RepoAnalyzerPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleStepReplay}
+                  disabled={!nodes.length} onClick={handleStepReplay}
                   className="flex items-center gap-1 h-8 text-[11px]"
                 >
                   <SkipForward className="h-3.5 w-3.5" />
@@ -793,7 +414,7 @@ export function RepoAnalyzerPage() {
             </div>
 
             {/* Replay Console Log */}
-            {replayStepIndex >= 0 && (
+            {nodes[replayStepIndex] && (
               <motion.div
                 initial={{ opacity: 0, y: -5 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -801,8 +422,8 @@ export function RepoAnalyzerPage() {
               >
                 <Zap className="h-5 w-5 text-primary-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <span className="font-bold text-white font-mono">{UNDERSTAND_REPLAY_STEPS[replayStepIndex].label}</span>
-                  <p className="text-neutral-450 leading-relaxed">{UNDERSTAND_REPLAY_STEPS[replayStepIndex].explainer}</p>
+                  <span className="font-bold text-white font-mono">{nodes[replayStepIndex].label}</span>
+                  <p className="text-neutral-450 leading-relaxed">{nodes[replayStepIndex].explainer}</p>
                 </div>
               </motion.div>
             )}
@@ -913,16 +534,7 @@ export function RepoAnalyzerPage() {
                     <rect width="100%" height="100%" fill="url(#repo-grid)" />
 
                     {/* Nodes configuration */}
-                    {[
-                      { id: "src-app", name: "App.tsx", col: 1, row: 1, type: "Component" },
-                      { id: "src-router", name: "Router.tsx", col: 1, row: 2, type: "Component" },
-                      { id: "src-dashboard-comp", name: "Dashboard.tsx", col: 2, row: 2, type: "Component" },
-                      { id: "src-auth-hook", name: "useAuth.ts", col: 3, row: 1, type: "Hook" },
-                      { id: "src-fetch-hook", name: "useFetch.ts", col: 3, row: 2, type: "Hook" },
-                      { id: "src-user-service", name: "userService.ts", col: 4, row: 2, type: "Service" },
-                      { id: "src-api-client", name: "apiClient.ts", col: 5, row: 2, type: "API" },
-                      { id: "src-db-layer", name: "dbClient.ts", col: 6, row: 2, type: "Database Layer" }
-                    ].map((node) => {
+                    {nodes.map((node) => {
                       const xCoord = 50 + (node.col - 1) * 130;
                       const yCoord = 120 + (node.row - 1) * 160;
 
@@ -932,34 +544,25 @@ export function RepoAnalyzerPage() {
                       const isSelected = selectedFileId === node.id;
 
                       const hasDirectDepHighlight = hoveredFileId !== null && 
-                        (REPO_EXPLORER_FILES[hoveredFileId]?.dependencies.includes(node.id) || 
-                         REPO_EXPLORER_FILES[hoveredFileId]?.dependents.includes(node.id));
+                        (repoFiles[hoveredFileId]?.dependencies.includes(node.id) || 
+                         repoFiles[hoveredFileId]?.dependents.includes(node.id));
 
                       const outlineColor = isSelected ? "#3b82f6" : isActiveReplay ? "#eab308" : isHovered ? "#60a5fa" : hasDirectDepHighlight ? "#2563eb" : "#27272a";
                       const fillBg = isSelected ? "#1e3a8a" : isActiveReplay ? "#713f12" : "#111827";
 
                       // Trace edges to target dependencies
-                      const nodeData = REPO_EXPLORER_FILES[node.id];
+                      const nodeData = repoFiles[node.id];
                       const edgeList = nodeData ? nodeData.dependencies : [];
 
                       return (
                         <g key={node.id}>
                           {/* Draw connections */}
                           {edgeList.map((depId) => {
-                            const targetNode = REPO_EXPLORER_FILES[depId];
+                            const targetNode = repoFiles[depId];
                             if (!targetNode) return null;
 
                             // Calculate target column/row coords
-                            const tNodeConfig = [
-                              { id: "src-app", col: 1, row: 1 },
-                              { id: "src-router", col: 1, row: 2 },
-                              { id: "src-dashboard-comp", col: 2, row: 2 },
-                              { id: "src-auth-hook", col: 3, row: 1 },
-                              { id: "src-fetch-hook", col: 3, row: 2 },
-                              { id: "src-user-service", col: 4, row: 2 },
-                              { id: "src-api-client", col: 5, row: 2 },
-                              { id: "src-db-layer", col: 6, row: 2 }
-                            ].find(t => t.id === depId);
+                            const tNodeConfig = nodes.find(t => t.id === depId);
 
                             if (!tNodeConfig) return null;
 
@@ -998,7 +601,7 @@ export function RepoAnalyzerPage() {
                               stroke={outlineColor}
                               strokeWidth={isSelected || isActiveReplay || isHovered ? 2 : 1.2}
                             />
-                            <text x="10" y="22" fill="#ffffff" fontSize="9.5" fontWeight="bold" fontFamily="sans-serif">{node.name}</text>
+                            <text x="10" y="22" fill="#ffffff" fontSize="9.5" fontWeight="bold" fontFamily="sans-serif">{node.name.length > 19 ? node.name.slice(0,16) + "..." : node.name}</text>
                             <text x="10" y="38" fill="#71717a" fontSize="7.5" fontFamily="monospace">{node.type.toUpperCase()}</text>
 
                             {/* Flash dot during active replay exploration */}
@@ -1014,59 +617,13 @@ export function RepoAnalyzerPage() {
               </div>
             </div>
 
-            {/* 4. Architecture Detection explanation */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5 md:col-span-2 text-left space-y-3">
-                <div className="flex items-center gap-2">
-                  <Layers className="h-5 w-5 text-indigo-400" />
-                  <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">Detected System Architecture Model</h3>
-                </div>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Badge variant="outline" className="bg-indigo-500/10 border-indigo-500/20 text-indigo-400 font-bold uppercase">Layered Monolith (Clean Architecture Patterns)</Badge>
-                </div>
-                <p className="text-xs text-neutral-400 leading-relaxed font-sans pt-1">
-                  {report.summary}
-                </p>
-                {report.framework && (
-                  <div className="p-3 bg-neutral-900 rounded-lg border border-neutral-850 text-[11px] leading-relaxed text-neutral-400">
-                    <span className="font-bold text-neutral-300">Framework / Primary Language:</span> {report.framework} Â· {report.primaryLanguage} Â· ~{report.totalFiles?.toLocaleString() ?? "N/A"} files Â· ~{report.totalLoc?.toLocaleString() ?? "N/A"} LOC
-                  </div>
-                )}
-              </div>
-
-              {/* Folder statistics */}
-              <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-5 md:col-span-1 text-left space-y-4">
-                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">Folder Codebase Telemetry</h3>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3.5 bg-neutral-900/60 border border-neutral-850 rounded-lg">
-                    <span className="text-neutral-500 text-[10px] uppercase font-bold block">Total Files</span>
-                    <span className="text-sm font-bold text-white mt-1 block">{report.totalFiles?.toLocaleString() ?? "â€”"}</span>
-                  </div>
-                  <div className="p-3.5 bg-neutral-900/60 border border-neutral-850 rounded-lg">
-                    <span className="text-neutral-500 text-[10px] uppercase font-bold block">Lines of Code</span>
-                    <span className="text-sm font-bold text-white mt-1 block">{report.totalLoc?.toLocaleString() ?? "â€”"}</span>
-                  </div>
-                  <div className="p-3.5 bg-neutral-900/60 border border-neutral-850 rounded-lg">
-                    <span className="text-neutral-500 text-[10px] uppercase font-bold block">Primary Language</span>
-                    <span className="text-[11px] font-bold text-white mt-1 block truncate">{report.primaryLanguage ?? "â€”"}</span>
-                  </div>
-                  <div className="p-3.5 bg-neutral-900/60 border border-neutral-850 rounded-lg">
-                    <span className="text-neutral-500 text-[10px] uppercase font-bold block">Complexity</span>
-                    <span className={cn("text-sm font-bold mt-1 block",
-                      report.complexity === "Low" ? "text-emerald-400" :
-                      report.complexity === "Medium" ? "text-warning-400" :
-                      "text-danger-400"
-                    )}>{report.complexity ?? "â€”"}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            </div>}
+            {!report.partialReason && <>
             {/* 5. Additional workspace tabs details */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Dependency checks - uses real AI data */}
               <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-6 text-left space-y-4">
-                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">Dependencies Integrity Audit</h3>
+                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">AI dependency review</h3>
                 <div className="space-y-2">
                   {(report.circularDeps?.length > 0 ? report.circularDeps : []).length > 0 ? (
                     report.circularDeps.map((item: any, idx: number) => (
@@ -1079,14 +636,14 @@ export function RepoAnalyzerPage() {
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-neutral-600 italic py-2">No circular dependencies detected, or analyze a repository to check.</p>
+                    <p className="text-xs text-neutral-600 italic py-2">Circular dependencies require a source-level check. No evidence was supplied here.</p>
                   )}
                 </div>
               </div>
 
               {/* Code Quality Refactoring Opportunities - uses real AI data */}
               <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-6 text-left space-y-4">
-                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">Refactoring &amp; Code Quality Registry</h3>
+                <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">Suggested review areas</h3>
                 <div className="space-y-2">
                   {(report.codeSmells?.length > 0 ? report.codeSmells : []).length > 0 ? (
                     report.codeSmells.map((item: any, idx: number) => (
@@ -1110,7 +667,7 @@ export function RepoAnalyzerPage() {
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-neutral-600 italic py-2">Analyze a repository to detect code quality issues.</p>
+                    <p className="text-xs text-neutral-600 italic py-2">No file-specific concerns supported by the available metadata.</p>
                   )}
                 </div>
               </div>
@@ -1119,8 +676,8 @@ export function RepoAnalyzerPage() {
             {/* 6. Executive Report Summary */}
             <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-6 text-left space-y-6 max-w-4xl mx-auto">
               <div className="border-b border-neutral-850 pb-4 text-center">
-                <h3 className="font-heading text-base font-black text-white">SYSTEM DEVELOPMENT &amp; CODEBASE QUALITY REPORT</h3>
-                <p className="text-[9.5px] text-neutral-500 font-mono mt-1">Generated by DevCanvas Code Intelligence. Private &amp; Confidential.</p>
+                <h3 className="font-heading text-base font-black text-white">Repository guide</h3>
+                <p className="text-[9.5px] text-neutral-500 font-mono mt-1">AI interpretation of GitHub metadata and selected paths.</p>
               </div>
 
               <div className="space-y-4 text-xs text-neutral-300 leading-relaxed font-sans">
@@ -1140,7 +697,7 @@ export function RepoAnalyzerPage() {
                 )}
                 {report.recommendations && (
                   <section className="space-y-2">
-                    <h4 className="font-heading font-bold text-neutral-200">3. Actionable Remediations Checklist</h4>
+                    <h4 className="font-heading font-bold text-neutral-200">3. Suggested next steps</h4>
                     {report.recommendations.immediate?.length > 0 && (
                       <div>
                         <span className="text-[10px] font-bold text-danger-400 uppercase tracking-wider">Immediate</span>
@@ -1184,6 +741,7 @@ export function RepoAnalyzerPage() {
               </div>
             </div>
 
+            </>}
           </motion.div>
         ) : !generating ? (
           <motion.div
@@ -1197,16 +755,16 @@ export function RepoAnalyzerPage() {
               </div>
               <div className="space-y-1">
                 <h3 className="text-xl font-sans font-bold text-white tracking-normal">Enter a repository link to inspect codebase structure</h3>
-                <p className="text-xs text-neutral-400 max-w-md leading-relaxed">Provide a public GitHub link above to calculate quality metrics, build interactive dependency trees, map modular layer workflows, and audit code smell indices.</p>
+                <p className="text-xs text-neutral-400 max-w-md leading-relaxed">Paste a public GitHub URL or owner/repository to explore the default branch, review project files and get a contributor guide.</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
-                { title: "Interactive Dependency Maps", desc: "Visualize components pipelines relationships from layout levels down to transaction connection pools.", icon: Cpu },
-                { title: "Understand Walkthroughs", desc: "Step through execution flows step-by-step with synchronized AI explanations describing each module's responsibility.", icon: Play },
-                { title: "Code Smells & Complexity", desc: "Audit cyclomatic index warnings, circular dependencies paths, dead codes imports, and duplicate functions.", icon: ShieldAlert },
-                { title: "Technical Debt Estimation", desc: "Calculate overall maintainability scores, test coverage scopes, and estimate hours required to clean legacys.", icon: Clock }
+                { title: "Project structure", desc: "Explore top-level folders, language shares and a searchable sample of files.", icon: Cpu },
+                { title: "Guided walkthrough", desc: "Follow likely entry points and see how selected modules may fit together.", icon: Play },
+                { title: "Project checks", desc: "Find test files, CI workflows, lockfiles and documentation with links to GitHub.", icon: ShieldAlert },
+                { title: "Commit snapshot", desc: "Export a JSON report tied to the analyzed commit for future comparison.", icon: Clock }
               ].map((f, idx) => (
                 <div key={idx} className="bg-neutral-950/40 border border-neutral-900 rounded-xl p-5 space-y-3">
                   <div className="p-2.5 rounded-lg bg-neutral-900 border border-neutral-850 text-emerald-400 w-fit">
@@ -1335,7 +893,7 @@ export function RepoAnalyzerPage() {
 
               {/* Statistics */}
               <div className="bg-neutral-950 p-3 rounded-lg border border-neutral-850 text-neutral-450 flex justify-between text-[11px]">
-                <span>Lines of Code (LOC): <strong className="text-white">{activeFile.loc} lines</strong></span>
+                <span>Estimated lines: <strong className="text-white">{activeFile.loc} lines</strong></span>
                 <span>Layer: <strong className="text-white">{activeFile.layer}</strong></span>
               </div>
             </div>

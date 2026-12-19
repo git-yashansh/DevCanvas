@@ -1,155 +1,27 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import {Answer} from "@/components/ai-answer";
+import { ChatHistory, useChatPosition } from "@/components/dashboard/chat-history";
+import { useState, useRef, useMemo } from "react";
 import { Send, Loader2, User, Trash2, AlertCircle, ChevronLeft, ChevronRight, Copy, Check, MessageSquare } from "lucide-react";
 import { Button, Input } from "@ui/index";
-import { useChatMessages, useSendMessage, useDeleteChatMessages, chatKeys } from "@/lib/queries/chat";
-import { useQueryClient } from "@tanstack/react-query";
+import { useChatMessages, useSendMessage, useDeleteChatMessages } from "@/lib/queries/chat";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@utils/index";
 import type { Project } from "@types-pkg/index";
 import botLogo from "../../styles/botlogo.png";
 
-function RichChatMessage({ text }: { text: string }) {
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-
-  const parts = useMemo(() => {
-    const codeRegex = /```(\w*)\n([\s\S]*?)```/g;
-    const items = [];
-    let lastIndex = 0;
-    let match;
-
-    while ((match = codeRegex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        items.push({ type: "text", content: text.substring(lastIndex, match.index) });
-      }
-      items.push({ type: "code", language: match[1] || "plaintext", content: match[2] });
-      lastIndex = codeRegex.lastIndex;
-    }
-
-    if (lastIndex < text.length) {
-      items.push({ type: "text", content: text.substring(lastIndex) });
-    }
-
-    return items;
-  }, [text]);
-
-  const handleCopy = (code: string, idx: number) => {
-    navigator.clipboard.writeText(code);
-    setCopiedIndex(idx);
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
-
-  const formatInline = (str: string) => {
-    let processed = str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-
-    processed = processed.replace(/\*\*(.*?)\*\*/g, '<strong class="text-neutral-100 font-semibold">$1</strong>');
-    processed = processed.replace(/`(.*?)`/g, '<code class="bg-white/5 border border-white/5 px-1.5 py-0.5 rounded font-mono text-[11.5px] text-indigo-300">$1</code>');
-    return processed;
-  };
-
-  return (
-    <div className="space-y-3 leading-relaxed text-xs select-text">
-      {parts.map((p, idx) => {
-        if (p.type === "code") {
-          return (
-            <div key={idx} className="my-2.5 overflow-hidden rounded-lg border border-white/5 bg-neutral-950/60 shadow-md">
-              <div className="flex items-center justify-between border-b border-white/5 bg-neutral-900/40 px-3 py-1.5 font-mono text-[10px] text-neutral-450">
-                <span className="uppercase font-semibold tracking-wider">{p.language}</span>
-                <button
-                  onClick={() => handleCopy(p.content, idx)}
-                  className="flex items-center gap-1 hover:text-white transition-colors"
-                >
-                  {copiedIndex === idx ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-400" />
-                      <span className="text-emerald-400 font-medium">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="overflow-x-auto p-3 text-[11px] font-mono text-neutral-200 text-left leading-relaxed select-text bg-black/20">
-                <code>{p.content}</code>
-              </pre>
-            </div>
-          );
-        }
-
-        const lines = p.content.split("\n");
-        return (
-          <div key={idx} className="space-y-1.5 text-left font-sans">
-            {lines.map((line, lIdx) => {
-              const trimmed = line.trim();
-              if (trimmed === "") return null;
-
-              // Bullet points
-              const listMatch = line.match(/^[\*\-\+]\s+(.*)/);
-              if (listMatch) {
-                return (
-                  <ul key={lIdx} className="list-disc pl-4 text-neutral-300 space-y-1">
-                    <li dangerouslySetInnerHTML={{ __html: formatInline(listMatch[1]) }} />
-                  </ul>
-                );
-              }
-
-              // Numbered list
-              const numListMatch = line.match(/^\d+\.\s+(.*)/);
-              if (numListMatch) {
-                return (
-                  <ol key={lIdx} className="list-decimal pl-4 text-neutral-300 space-y-1">
-                    <li dangerouslySetInnerHTML={{ __html: formatInline(numListMatch[1]) }} />
-                  </ol>
-                );
-              }
-
-              // Headings
-              const headingMatch = line.match(/^(#{1,6})\s+(.*)/);
-              if (headingMatch) {
-                const level = headingMatch[1].length;
-                const headingText = headingMatch[2];
-                if (level === 1) return <h1 key={lIdx} className="text-sm font-semibold tracking-tight text-white mt-3 mb-1">{headingText}</h1>;
-                if (level === 2) return <h2 key={lIdx} className="text-xs font-semibold tracking-tight text-white mt-2.5 mb-1">{headingText}</h2>;
-                return <h3 key={lIdx} className="text-[11px] font-semibold uppercase tracking-wider text-neutral-450 mt-2 mb-0.5">{headingText}</h3>;
-              }
-
-              return (
-                <p
-                  key={lIdx}
-                  className="text-neutral-300 my-1"
-                  dangerouslySetInnerHTML={{ __html: formatInline(line) }}
-                />
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export function ProjectContextPanel({ project, overallScore }: { project: Project; overallScore: number }) {
   const [collapsed, setCollapsed] = useState(false);
   const sendMessage = useSendMessage();
   const deleteMessages = useDeleteChatMessages();
-  const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const { data: messages, isLoading } = useChatMessages(project.id);
+  const history = useChatMessages(project.id);
+  const { data: messages, isLoading } = history;
 
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages, isGenerating]);
+  useChatPosition(scrollRef, project.id, messages?.at(-1)?.id);
 
   async function handleSend(text?: string) {
     const content = (text ?? input).trim();
@@ -247,13 +119,7 @@ Please use these specs to answer the user's questions about this project context
       if (!data.reply) throw new Error("No response from AI.");
 
       // 4. Save AI reply to database
-      await supabase.from("chat_messages").insert({
-        project_id: project.id,
-        role: "assistant",
-        content: data.reply,
-      });
-
-      await queryClient.invalidateQueries({ queryKey: chatKeys.messages(project.id) });
+      await sendMessage.mutateAsync({ projectId: project.id, role: "assistant", content: data.reply });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to get AI response.");
     } finally {
@@ -318,10 +184,11 @@ Please use these specs to answer the user's questions about this project context
 
       {/* Messages Scroll Area */}
       <div
-        ref={scrollRef}
+        ref={scrollRef} data-message-viewport=""
         className="flex-1 overflow-y-auto p-4 space-y-4 [&::-webkit-scrollbar]:hidden"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       >
+        <ChatHistory key={project.id} history={history} viewport={scrollRef} />
         {isLoading ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
@@ -386,7 +253,7 @@ Please use these specs to answer the user's questions about this project context
                 {msg.role === "user" ? (
                   <div className="whitespace-pre-wrap select-text">{msg.content}</div>
                 ) : (
-                  <RichChatMessage text={msg.content} />
+                  <Answer text={msg.content} />
                 )}
               </div>
               {msg.role === "user" && (

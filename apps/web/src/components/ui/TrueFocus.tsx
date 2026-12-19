@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { observeVisibility } from '@/lib/observe-visibility';
 import './TrueFocus.css';
 
 interface TrueFocusProps {
@@ -31,16 +32,24 @@ const TrueFocus = ({
   const [focusRect, setFocusRect] = useState({ x: 0, y: 0, width: 0, height: 0 });
 
   useEffect(() => {
-    if (!manualMode) {
-      const interval = setInterval(
+    if (manualMode || !containerRef.current) return;
+    let interval: number;
+    const stopObserving = observeVisibility(containerRef.current, visible => {
+      if (!visible) {
+        window.clearInterval(interval);
+        return;
+      }
+      interval = window.setInterval(
         () => {
           setCurrentIndex(prev => (prev + 1) % words.length);
         },
         (animationDuration + pauseBetweenAnimations) * 1000
       );
-
-      return () => clearInterval(interval);
-    }
+    });
+    return () => {
+      stopObserving();
+      window.clearInterval(interval);
+    };
   }, [manualMode, animationDuration, pauseBetweenAnimations, words.length]);
 
   useEffect(() => {

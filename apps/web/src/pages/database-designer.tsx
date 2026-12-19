@@ -1,3 +1,7 @@
+import { useInterview } from "@/components/project/requirements";
+import { DesignEditor } from "@/components/project/design-editor";
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -33,6 +37,10 @@ import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, Dialog
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ERDiagram } from "@/components/architecture/er-diagram";
 import { useAuth } from "@/lib/auth-context";
+import { readPreferences } from "@/lib/preferences";
+import { useDesignMode } from "@/features/design-ml/useHybridControls";
+import { counterpart, generateHybrid } from "@/features/design-ml/hybrid";
+import { buildSchema } from "@/features/design-ml/schema";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
@@ -203,6 +211,8 @@ function normalizeSchema(raw: any): DatabaseSchema | null {
 
   return {
     summary: typeof raw.summary === "string" ? raw.summary : "",
+    localDesign: raw.localDesign,
+    hybridDesign: raw.hybridDesign,
     tables: raw.tables.map((t: any) => ({
       id: typeof t?.id === "string" ? t.id : "",
       name: typeof t?.name === "string" ? t.name : "",
@@ -241,9 +251,10 @@ function normalizeSchema(raw: any): DatabaseSchema | null {
 export function DatabaseDesignerPage() {
   const [searchParams] = useSearchParams();
   const { session } = useAuth();
+  const interview = useInterview();
   const aiQueue = useAIQueue();
   const [prompt, setPrompt] = useState("");
-  const [dialect, setDialect] = useState<Dialect>("postgresql");
+  const [dialect, setDialect] = useState<Dialect>(() => readPreferences(session?.user.id).dialect as Dialect);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [schema, setSchema] = useState<DatabaseSchema | null>(null);
@@ -261,6 +272,7 @@ export function DatabaseDesignerPage() {
   const redoStack = useMemo(() => new Stack<DatabaseSchema>(), []);
 
   const updateSchema = useCallback((newSchema: DatabaseSchema | null) => {
+    setSaved(false);
     if (schema) {
       undoStack.push({ ...schema });
     }
@@ -283,50 +295,69 @@ export function DatabaseDesignerPage() {
   }, [schema, undoStack, redoStack]);
 
   const projectId = searchParams.get("projectId");
+  const neural = useDesignMode(prompt,dialect,generating,projectId,"architecture");
+  const [archContext,setArchContext]=useState("");
+  useEffect(()=>{
+    if (neural.incoming) setDialect(neural.incoming.dialect);
+  },[neural.incoming]);
 
   useEffect(() => {
     // Reset all workspace states on project switch/navigation to avoid pollution or crash
-    setSchema(null);
-    setPrompt("");
+
+    setPrompt(neural.brief);
     setError(null);
     setSelectedTable(null);
     setBreadcrumb([]);
 
+    setArchContext("");
     if (!projectId) return;
+    let cancelled=false;
     async function loadProjectSchema() {
       const { data, error } = await supabase
         .from("projects")
-        .select("database_schema, description")
+        .select("database_schema, description, architecture")
         .eq("id", projectId)
         .maybeSingle();
-      if (!error) {
+      if (!error && !cancelled) {
+        setArchContext(counterpart(data?.architecture));
         if (data?.database_schema) {
           setSchema(normalizeSchema(data.database_schema));
         }
-        if (data?.description) {
+        if (data?.description && !neural.brief) {
           setPrompt(data.description);
         }
       }
     }
     loadProjectSchema();
-  }, [projectId]);
+    return ()=>{cancelled=true;};
+  }, [projectId,neural.brief]);
 
   const [finishedLoading, setFinishedLoading] = useState(false);
 
   async function handleGenerate(text?: string) {
-    const input = (text ?? prompt).trim();
+    if ((neural.local || neural.hybrid) && text) { setPrompt(text); neural.reset(); return; }
+    let input = (text ?? prompt).trim();
     if (!input || generating) return;
+    if (input.length < 5) { setError("Describe your project in at least 5 characters."); return; }
 
+    if (neural.local && !neural.plan.modules.length) return setError("Select a module before generating.");
+    const reviewed = neural.local ? input : await interview.ask(input,"database_schema");
+    if (!reviewed) return;
+    input = reviewed;
+    setPrompt(input);
     setError(null);
     setGenerating(true);
     setFinishedLoading(false);
-    setSchema(null);
+
     setSelectedTable(null);
     setBreadcrumb([]);
-    if (text) setPrompt(text);
+
 
     try {
-      const data = await aiQueue.enqueue('generate-database-schema', input, { prompt: input, dialect: 'postgresql' });
+      const data = neural.local ? {schema:buildSchema(neural.plan)} :
+        neural.hybrid ? {schema:await generateHybrid("schema",input,await neural.reviewed(input),
+          neural.context || archContext,aiQueue.enqueue)} :
+        await aiQueue.enqueue('generate-database-schema', input, { prompt: input, dialect });
       if (!data.schema) throw new Error("No schema returned.");
 
       updateSchema(normalizeSchema(data.schema));
@@ -346,7 +377,7 @@ export function DatabaseDesignerPage() {
       const { error: dbError } = await supabase
         .from("projects")
         .update({ database_schema: schema })
-        .eq("id", projectId);
+        .eq("id", projectId).select("id").single();
 
       if (dbError) throw dbError;
 
@@ -356,9 +387,9 @@ export function DatabaseDesignerPage() {
         content: `Database schema generated: ${schema.summary}`,
       });
       setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+
     } catch (err) {
-      console.error(err);
+      setError("Could not save this result to your project. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -591,12 +622,8 @@ export function DatabaseDesignerPage() {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
+      {interview.modal}
       <PageHeader
         title="Database Designer"
         description="Describe your data model and get a normalized schema with ER diagram, indexes, and migration-ready SQL."
@@ -624,10 +651,11 @@ export function DatabaseDesignerPage() {
                 </button>
               </div>
 
+              {projectId && saved && <a className="self-center text-xs text-emerald-300" href={"/app/code/"+projectId+"?tab=Migrations"}>Review migration</a>}
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleSave}
+                hidden={!projectId} onClick={handleSave}
                 className="flex items-center gap-1.5"
               >
                 <Save className="h-4 w-4" />
@@ -711,7 +739,8 @@ export function DatabaseDesignerPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -719,7 +748,8 @@ export function DatabaseDesignerPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
               backdropFilter: "blur(1px)",
             }}
           />
@@ -795,7 +825,7 @@ export function DatabaseDesignerPage() {
             </div>
             <textarea
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => { setPrompt(e.target.value); neural.reset(); }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   handleGenerate();
@@ -806,6 +836,7 @@ export function DatabaseDesignerPage() {
               className="flex w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3.5 text-base text-white shadow-sm transition-colors placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 font-sans"
               disabled={generating}
             />
+            {neural.controls}
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm font-medium text-neutral-400">
                 Press Cmd/Ctrl + Enter to generate
@@ -850,6 +881,8 @@ export function DatabaseDesignerPage() {
       ) : null}
 
       {/* Main Workspace layout */}
+      {neural.related(schema)}
+      {!generating && <div className="design-bar"><DesignEditor kind="database_schema" value={schema} projectId={projectId} onApply={v=>{updateSchema(v);setSelectedTable(null);setBreadcrumb([]);}} /><span className="text-xs text-neutral-400">Add or change individual items without regenerating.</span></div>}
       <AnimatePresence mode="wait">
         {generating && !finishedLoading ? (
           <div className="mt-8 py-12 bg-transparent border-none">
@@ -1019,7 +1052,7 @@ export function DatabaseDesignerPage() {
             <div id="pdf-db-report-content" className="rounded-xl border border-neutral-850 bg-neutral-900/20 p-6 space-y-6 text-left text-neutral-300 max-w-4xl mx-auto">
               <div className="border-b border-neutral-850 pb-5">
                 <h1 className="font-heading text-xl font-bold text-neutral-100">Database Schema Specification &amp; Analysis Report</h1>
-                <p className="text-xs text-neutral-500 mt-1">Generated dynamically on {new Date().toLocaleDateString()} | Target Dialect: {dialect.toUpperCase()}</p>
+                <p className="text-xs text-neutral-500 mt-1">Target dialect · {(schema.hybridDesign?.dialect ?? schema.localDesign?.dialect ?? dialect).toUpperCase()}</p>
               </div>
 
               {/* Summary */}
@@ -1225,6 +1258,7 @@ export function DatabaseDesignerPage() {
               </Badge>
             )}
           </DialogHeader>
+          <DesignEditor focusId={selectedTable?.id} kind="database_schema" value={schema} projectId={projectId} onApply={v=>{updateSchema(v);setSelectedTable(null);setBreadcrumb([]);}} />
 
           {selectedTable && selectedTableMetrics && (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] text-left">

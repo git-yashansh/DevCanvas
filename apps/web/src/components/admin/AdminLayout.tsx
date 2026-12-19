@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { RouteView } from "@/components/route-view";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@utils/index";
 import { useAuth } from "@/lib/auth-context";
@@ -15,6 +17,7 @@ import {
   Settings,
   Search,
   Menu,
+  X,
   ChevronDown,
   LogOut,
   Moon,
@@ -51,6 +54,15 @@ export function AdminLayout() {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
 
+  const mainRef = useRef<HTMLElement>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  useLayoutEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    setMobileOpen(false);
+    setShowUserMenu(false);
+    setShowNotifications(false);
+  }, [location.pathname]);
+
   // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -61,8 +73,18 @@ export function AdminLayout() {
         setShowNotifications(false);
       }
     }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowUserMenu(false);
+        setShowNotifications(false);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   // Compute current breadcrumb
@@ -70,7 +92,7 @@ export function AdminLayout() {
   const breadcrumb = currentItem ? currentItem.label : "Admin Control Panel";
 
   return (
-    <div className="relative flex h-screen w-screen overflow-hidden bg-[#07080A] text-neutral-200 font-sans antialiased">
+    <div className="relative flex h-screen h-dvh w-full overflow-hidden bg-background text-neutral-200 font-sans antialiased">
       {/* ── Background Grid Accent (Tilted and Subtle) ── */}
       <div
         className="pointer-events-none fixed inset-0 opacity-20 z-0"
@@ -88,7 +110,7 @@ export function AdminLayout() {
       {/* ── 1. Admin Sidebar Navigation ── */}
       <aside
         style={{ width: collapsed ? 80 : 256 }}
-        className="relative z-30 hidden shrink-0 flex-col border-r border-white/[0.08] bg-[#0B0C0E] transition-[width] duration-300 ease-in-out md:flex text-left h-screen overflow-hidden"
+        className="relative z-30 hidden shrink-0 flex-col border-r border-white/[0.08] bg-surface transition-[width] duration-300 ease-in-out md:flex text-left h-full overflow-hidden"
       >
         {/* Header Branding */}
         <div className={cn(
@@ -106,6 +128,7 @@ export function AdminLayout() {
             </Link>
           )}
           <button
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => setCollapsed(!collapsed)}
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900/60 hover:bg-neutral-800 text-neutral-450 hover:text-white transition-all cursor-pointer"
           >
@@ -120,6 +143,8 @@ export function AdminLayout() {
             return (
               <Link
                 key={item.path}
+                aria-label={item.label}
+                aria-current={isActive ? "page" : undefined}
                 to={item.path}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all group select-none",
@@ -141,6 +166,7 @@ export function AdminLayout() {
         {/* Footer actions */}
         <div className="p-3 border-t border-white/[0.08]">
           <Link
+            aria-label="Exit operations"
             to="/app"
             className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] text-neutral-400 hover:bg-white/[0.04] hover:text-white transition-all select-none"
           >
@@ -154,15 +180,40 @@ export function AdminLayout() {
       <div className="relative flex flex-1 flex-col overflow-hidden z-10">
         
         {/* Top Navbar */}
-        <header className="flex h-16 items-center justify-between border-b border-white/[0.08] bg-[#0B0C0E]/70 backdrop-blur-xl px-6">
+        <header className="relative z-40 flex shrink-0 h-16 items-center justify-between gap-2 border-b border-white/[0.08] bg-surface/70 backdrop-blur-xl px-3 sm:px-6">
           
           {/* Breadcrumbs & Search bar */}
-          <div className="flex items-center gap-6">
-            <span className="font-heading text-base font-bold text-white tracking-wide hidden sm:inline-block">
+          <div className="flex min-w-0 items-center gap-2 md:gap-6">
+            <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+              <Dialog.Trigger className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 md:hidden" aria-label="Open admin navigation">
+                <Menu size={17} />
+              </Dialog.Trigger>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
+                <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-72 max-w-[90vw] overflow-y-auto overscroll-contain bg-surface p-4 text-neutral-200">
+                  <div className="flex items-center justify-between pb-4">
+                    <Dialog.Title className="font-semibold">DevCanvas Admin</Dialog.Title>
+                    <Dialog.Close aria-label="Close admin navigation" className="grid h-9 w-9 place-items-center"><X size={18} /></Dialog.Close>
+                  </div>
+                  <nav aria-label="Admin">
+                    {SIDEBAR_ITEMS.map(({ path, icon: Icon, label }) => (
+                      <Dialog.Close asChild key={path}>
+                        <Link to={path} aria-current={location.pathname.startsWith(path) ? "page" : undefined}
+                          className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm hover:bg-white/5 aria-[current=page]:bg-orange-400/10 aria-[current=page]:text-orange-300">
+                          <Icon size={16} />{label}
+                        </Link>
+                      </Dialog.Close>
+                    ))}
+                    <Link to="/app" className="mt-2 flex items-center gap-3 border-t border-white/10 px-3 py-4 text-sm"><Flame size={16} />Exit Operations</Link>
+                  </nav>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+            <span className="truncate font-heading text-sm sm:text-base font-bold text-white tracking-wide">
               {breadcrumb}
             </span>
 
-            <div className="relative hidden md:block">
+            <div className="relative hidden lg:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
               <input
                 type="text"
@@ -176,48 +227,18 @@ export function AdminLayout() {
           <div className="flex items-center gap-3.5">
             {/* Theme Toggle */}
             <button
+              aria-label="Toggle theme"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white cursor-pointer"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
-            {/* Notifications Panel */}
-            <div ref={notifRef} className="relative">
-              <button
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white cursor-pointer relative"
-              >
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-orange-500 animate-ping" />
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-orange-500" />
-              </button>
-
-              {showNotifications && (
-                <div className="absolute right-0 top-full mt-2 w-80 rounded-2xl border border-white/10 bg-[#0B0C0E]/95 backdrop-blur-xl p-4 shadow-2xl z-50 text-left">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2.5">
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">System Alerts</span>
-                    <button className="text-[10px] text-orange-400 hover:text-orange-300">Mark all read</button>
-                  </div>
-                  <div className="space-y-3 max-h-64 overflow-y-auto scrollbar-none">
-                    <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all text-xs">
-                      <p className="font-semibold text-white">Rate Limit Events Triggered</p>
-                      <p className="text-[10.5px] text-neutral-400 mt-0.5">High traffic detected on analyze-security edge route.</p>
-                      <span className="text-[9px] text-neutral-500 block mt-1.5">3 minutes ago</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all text-xs">
-                      <p className="font-semibold text-white">Open Tickets Awaiting Support</p>
-                      <p className="text-[10.5px] text-neutral-400 mt-0.5">2 critical database tickets created today.</p>
-                      <span className="text-[9px] text-neutral-500 block mt-1.5">1 hour ago</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <Link to="/admin/notifications" aria-label="Announcements" className="p-2"><Bell size={16} /></Link>
 
             {/* Profile Dropdown */}
             <div ref={userMenuRef} className="relative">
-              <div
+              <button type="button" aria-label="Account menu" aria-expanded={showUserMenu}
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-1.5 pr-2.5 hover:border-white/20 hover:bg-white/[0.06] transition-all cursor-pointer select-none group"
               >
@@ -235,10 +256,10 @@ export function AdminLayout() {
                   </p>
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 text-neutral-500 group-hover:text-white transition-colors ml-0.5" />
-              </div>
+              </button>
 
               {showUserMenu && (
-                <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-white/10 bg-[#0B0C0E]/95 backdrop-blur-xl p-1 text-xs text-neutral-400 shadow-2xl z-50 text-left">
+                <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-white/10 bg-surface/95 backdrop-blur-xl p-1 text-xs text-neutral-400 shadow-2xl z-50 text-left">
                   <Link
                     to="/admin/settings"
                     className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-white/[0.04] hover:text-white transition-all"
@@ -272,8 +293,8 @@ export function AdminLayout() {
         </header>
 
         {/* ── Scrollable Body Area ── */}
-        <main className="flex-1 overflow-y-auto scroll-smooth">
-          <Outlet />
+        <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">
+          <RouteView><Outlet /></RouteView>
         </main>
       </div>
     </div>

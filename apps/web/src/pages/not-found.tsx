@@ -8,7 +8,7 @@ import { toolsData } from "./seo-landing/data";
 
 export function NotFoundPage() {
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#09090B] text-white">
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-white">
       {/* 404 Pages should be marked noindex/nofollow */}
       <SEO title="Page Not Found" noindex={true} />
 
