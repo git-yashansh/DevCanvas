@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
-import { Search, Bell, Menu, Plus, LogOut, LifeBuoy, Settings, Check, Sparkles, ChevronDown, ShieldCheck, Bot, GitBranch, FileText, Boxes, Database, Code2, BookOpen, Users, HelpCircle, MessageSquare, Home, LayoutDashboard, Server, Trash2 } from "lucide-react";
+import { Search, Bell, Menu, Plus, LogOut, LifeBuoy, Settings, Check, ChevronDown, ShieldCheck, GitBranch, FileText, Boxes, Database, Code2, MessageSquare, Home, LayoutDashboard, Server, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useUIStore } from "@/lib/ui-store";
 import { cn } from "@utils/index";
@@ -61,7 +61,7 @@ function BrandTicker() {
 
 export function Topbar() {
   const { user, profile, signOut } = useAuth();
-  const { toggleSidebar, setMobileSidebar } = useUIStore();
+  const { setMobileSidebar } = useUIStore();
   const navigate = useNavigate();
 
   const {

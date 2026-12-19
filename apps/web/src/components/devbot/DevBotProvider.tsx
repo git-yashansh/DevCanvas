@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import {
@@ -16,7 +16,6 @@ interface DevBotProviderProps {
 export function DevBotProvider({ children }: DevBotProviderProps) {
   const { user, profile, refreshProfile } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
 
   // Chat Panel State
   const [chatOpen, setChatOpen] = useState(false);

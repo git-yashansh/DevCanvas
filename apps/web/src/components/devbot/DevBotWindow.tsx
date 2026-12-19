@@ -1,19 +1,8 @@
 import {Answer} from "@/components/ai-answer";
 import React, { useRef, useEffect, useState } from "react";
 import { useMatch, useNavigate } from "react-router-dom";
-import { useAuth } from "@/lib/auth-context";
 import { useDevBot } from "./DevBotContext";
-import {
-  Send,
-  X,
-  Minus,
-  Sparkles,
-  RefreshCw,
-  Trash2,
-  Bot,
-  User,
-  MessageSquare,
-} from "lucide-react";
+import { Send, X, Minus, Sparkles, RefreshCw, Trash2, Bot, User } from "lucide-react";
 import botLogo from "../../styles/botlogo.png";
 import "./devbot.css";
 

@@ -1,26 +1,7 @@
-import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  Users,
-  Settings,
-  HardDrive,
-  Cpu,
-  Ticket,
-  Clock,
-  Shield,
-  Activity,
-  Award,
-  Bell,
-  CheckCircle,
-  AlertTriangle,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, Users, Ticket, Bell, Loader2 } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import { cn } from "@utils/index";
-import type { DBTicket } from "@/lib/types/tickets";
-import type { DBNotification } from "@/lib/types/notifications";
 import { useAdminUserDetails, useUpdateUserStatus } from "@/services/admin/hooks";
 
 export function AdminUserDetailsPage() {

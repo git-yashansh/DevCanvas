@@ -1,26 +1,9 @@
 import { useState, useEffect } from "react";
-import {
-  Search,
-  Filter,
-  MessageSquare,
-  User,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  MoreVertical,
-  ArrowRight,
-  Send,
-  Plus,
-  Loader2,
-  Trash2,
-  ShieldCheck,
-  Tag,
-} from "lucide-react";
-import { Badge, Button } from "@ui/index";
+import { Search, MessageSquare, Send, Plus, Loader2, Trash2 } from "lucide-react";
+import { Badge } from "@ui/index";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@utils/index";
-import type { DBTicket, DBTicketMessage } from "@/lib/types/tickets";
 import {
   useAdminTickets,
   useAdminTicketMessages,

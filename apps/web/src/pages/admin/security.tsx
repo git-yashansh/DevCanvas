@@ -1,29 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Lock,
-  Unlock,
-  Eye,
-  RefreshCw,
-  Server,
-  AlertTriangle,
-  Loader2,
-  Users,
-  Clock,
-  Globe,
-  Compass,
-  Monitor,
-  Download,
-  Plus,
-  Trash2,
-  Shield,
-  Search,
-  UserX,
-  X,
-  Flame,
-  CheckCircle,
-} from "lucide-react";
+import { ShieldCheck, RefreshCw, AlertTriangle, Loader2, Download, Search, Flame } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import { supabase } from "@/lib/supabase";
 import {
@@ -45,44 +21,6 @@ import {
 } from "@/services/admin/hooks";
 
 type TabType = "dashboard" | "sessions" | "history" | "firewall" | "lockouts" | "roles";
-
-// Segmented Shares Bar Component
-function SegmentedBar({ data, nameKey, valKey }: { data: any[]; nameKey: string; valKey: string }) {
-  const total = data.reduce((acc, d) => acc + d[valKey], 0) || 1;
-  const COLORS = ["bg-rose-500", "bg-amber-500", "bg-indigo-500", "bg-emerald-500", "bg-cyan-500"];
-
-  return (
-    <div className="space-y-4">
-      <div className="w-full h-3 rounded-full bg-neutral-900 flex overflow-hidden">
-        {data.map((d, idx) => {
-          const width = (d[valKey] / total) * 100;
-          if (width === 0) return null;
-          return (
-            <div
-              key={idx}
-              className={COLORS[idx % COLORS.length]}
-              style={{ width: `${width}%` }}
-              title={`${d[nameKey]}: ${d[valKey]}`}
-            />
-          );
-        })}
-      </div>
-      <div className="grid grid-cols-2 gap-3 text-xs">
-        {data.map((d, idx) => {
-          const share = Math.round((d[valKey] / total) * 100);
-          const colorBg = COLORS[idx % COLORS.length];
-          return (
-            <div key={idx} className="flex items-center gap-2">
-              <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${colorBg}`} />
-              <span className="text-neutral-400 capitalize truncate">{d[nameKey]}</span>
-              <span className="font-mono text-neutral-500 ml-auto">{d[valKey]} ({share}%)</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 // Custom Failed Attempts Bar Chart
 function FailedAttemptsChart({ attempts }: { attempts: any[] }) {

@@ -1,3 +1,7 @@
+.original-landing [data-paused] .landing-particle-layer {
+  animation-play-state: paused;
+}
+
 .original-landing {
   background-color: #06040f;
   --font-heading: "Anthropic Serif", "Source Serif 4", Georgia, "Times New Roman", serif;

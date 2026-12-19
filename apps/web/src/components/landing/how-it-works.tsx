@@ -1,5 +1,4 @@
 import { useCardReveal } from "./use-card-reveal";
-import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 

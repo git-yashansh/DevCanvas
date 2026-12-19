@@ -1,55 +1,10 @@
 import {ReviseDesign} from "@/components/project/revise-design";
 import {useInterview} from "@/components/project/requirements";
 import "./project-detail.css";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeft,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  FileText,
-  GitBranch,
-  Rocket,
-  Settings,
-  MessageSquare,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Download,
-  Share2,
-  Copy,
-  Check,
-  Search,
-  Command,
-  Zap,
-  Award,
-  Layers,
-  Cpu,
-  Server,
-  RefreshCw,
-  Edit3,
-  Trash2,
-  ExternalLink,
-  Shield,
-  FileCode,
-  Lock,
-  Globe,
-  Sliders,
-  Terminal,
-  Bot,
-  Wand2,
-  X,
-  Network,
-  TrendingUp,
-  Package,
-  type LucideIcon,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowLeft, Boxes, Database, Code2, ShieldCheck, FileText, GitBranch, Rocket, Settings, MessageSquare, Loader2, AlertCircle, Sparkles, CheckCircle2, ArrowRight, Download, Share2, Copy, Check, Search, Zap, Cpu, Server, Edit3, FileCode, Terminal, Bot, Wand2, Network, TrendingUp, Package, type LucideIcon } from "lucide-react";
 import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { useProject, confirmProjectDeletion, useDeleteProject, useUpdateProject, useCreateProject } from "@/lib/queries/projects";
 import { ValidationCenterTab } from "@/components/project/validation-center-tab";
@@ -200,16 +155,6 @@ const EXPORT_PRESETS = [
   { id: "security",   name: "Compliance & Security",    desc: "OWASP Top 10 analysis, threat matrix, and remediations" },
 ];
 
-const EXPORT_FORMATS = [
-  { id: "devcanvas", name: ".devcanvas Package", ext: ".devcanvas", mime: "application/json" },
-  { id: "markdown",  name: "Markdown (.md)",     ext: ".md",         mime: "text/markdown" },
-  { id: "json",      name: "Raw JSON (.json)",   ext: ".json",       mime: "application/json" },
-  { id: "yaml",      name: "YAML Spec (.yaml)",  ext: ".yaml",       mime: "text/yaml" },
-  { id: "openapi",   name: "OpenAPI 3.0 (.json)",ext: ".json",       mime: "application/json" },
-  { id: "sql",       name: "PostgreSQL DDL (.sql)",ext: ".sql",      mime: "text/plain" },
-  { id: "mermaid",   name: "Mermaid Diagram (.mmd)",ext: ".mmd",     mime: "text/plain" },
-];
-
 // ── Main Page Component ──────────────────────────────────────
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -226,7 +171,6 @@ export function ProjectDetailPage() {
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [renameDescValue, setRenameDescValue] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Keyboard shortcut Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -368,9 +312,7 @@ export function ProjectDetailPage() {
               key={project.id}
               project={project}
               projectId={project.id}
-              setTab={setTab}
               refetch={refetch}
-              onOpenExport={() => setExportModalOpen(true)}
               onDuplicate={handleDuplicateProject}
             />
           )}
@@ -467,21 +409,17 @@ export function ProjectDetailPage() {
 function OverviewTab({
   project,
   projectId,
-  setTab,
   refetch,
-  onOpenExport,
   onDuplicate,
 }: {
   project: any;
   projectId: string;
-  setTab: (tab: Tab) => void;
   refetch: () => Promise<any>;
-  onOpenExport: () => void;
   onDuplicate: () => void;
 }) {
   const { jobs, current, command } = useGenerationJobs(projectId);
   const { state } = useLocation();
-  const navigate = useNavigate();
+
 
   const [projectDescription, setProjectDescription] = useState(state?.initialPrompt ?? project.description ?? "");
   const [savingDescription, setSavingDescription] = useState(false);
@@ -780,7 +718,7 @@ function SettingsTab({
 
 // ── GLOBAL EXPORT CENTER MODAL ───────────────────────────────
 function ExportModal({ project, open, onClose }: { project: any; open: boolean; onClose: () => void }) {
-  const [selectedFormat, setSelectedFormat] = useState("devcanvas");
+  const selectedFormat = "devcanvas";
   const [selectedPreset, setSelectedPreset] = useState("full");
   const [selectedTargetAI, setSelectedTargetAI] = useState("devcanvas");
 
@@ -792,40 +730,19 @@ function ExportModal({ project, open, onClose }: { project: any; open: boolean; 
 
   // Helper download blob builder
   const handleDownload = () => {
-    let content = "";
-    let filename = `${project.name.toLowerCase().replace(/\s+/g, "-")}-spec`;
-    let mime = "text/plain";
-
-    if (selectedFormat === "devcanvas" || selectedTargetAI === "devcanvas") {
-      filename += ".devcanvas";
-      mime = "application/json";
-      content = JSON.stringify({
-        devcanvasVersion: "1.0",
-        projectName: project.name,
-        description: project.description,
-        createdAt: project.created_at,
-        architecture: includeArch ? project.architecture : null,
-        databaseSchema: includeDB ? project.database_schema : null,
-        apiSpec: includeAPI ? project.api_spec : null,
-        securityReport: includeSecurity ? project.security_report : null,
-        targetAI: selectedTargetAI,
-      }, null, 2);
-    } else if (selectedFormat === "markdown") {
-      filename += ".md";
-      mime = "text/markdown";
-      content = `# DevCanvas AI Engineering Blueprint: ${project.name}\n\n` +
-        `## Description\n${project.description ?? "N/A"}\n\n` +
-        `## Architecture\n${JSON.stringify(project.architecture ?? {}, null, 2)}\n\n` +
-        `## Database Schema\n${JSON.stringify(project.database_schema ?? {}, null, 2)}\n\n` +
-        `## API Spec\n${JSON.stringify(project.api_spec ?? {}, null, 2)}\n\n` +
-        `## Security Report\n${JSON.stringify(project.security_report ?? {}, null, 2)}`;
-    } else {
-      filename += ".json";
-      mime = "application/json";
-      content = JSON.stringify(project, null, 2);
-    }
-
-    const blob = new Blob([content], { type: mime });
+    const filename = project.name.toLowerCase().replace(/\s+/g, "-") + "-spec.devcanvas";
+    const content = JSON.stringify({
+      devcanvasVersion: "1.0",
+      projectName: project.name,
+      description: project.description,
+      createdAt: project.created_at,
+      architecture: includeArch ? project.architecture : null,
+      databaseSchema: includeDB ? project.database_schema : null,
+      apiSpec: includeAPI ? project.api_spec : null,
+      securityReport: includeSecurity ? project.security_report : null,
+      targetAI: selectedTargetAI,
+    }, null, 2);
+    const blob = new Blob([content], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;

@@ -3,10 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {Answer,CopyButton} from "@/components/ai-answer";
 
-import {
-  ArrowDown, ArrowUp, Boxes, Check, CodeXml, Copy, Database, Download, FileText,
-  Folder, History, MessageSquare, Pencil, Plus, RefreshCw, Search, Sparkles, Square, Trash2, X,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Boxes, CodeXml, Database, Download, FileText, Folder, History, MessageSquare, Pencil, Plus, RefreshCw, Search, Sparkles, Square, Trash2, X } from "lucide-react";
 import { AIOrb } from "@/components/dashboard/AIOrb";
 import { ChatHistory } from "@/components/dashboard/chat-history";
 import { DevBotButton } from "@/components/devbot/DevBotButton";
@@ -110,6 +107,7 @@ function Conversation({ id, projectId }: { id: string; projectId?: string }) {
     setPartial("");
     setNotice("");
     follow.current = true;
+    setAway(false);
     let saved = retry;
     try {
       if (!retry) {
@@ -268,7 +266,9 @@ function Conversation({ id, projectId }: { id: string; projectId?: string }) {
     </dialog>
     <div ref={viewport} data-message-viewport="" className="dc-transcript" onScroll={event => {
       const el = event.currentTarget;
-      follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+      const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+      if (follow.current === nearEnd) return;
+      follow.current = nearEnd;
       setAway(!follow.current);
     }}>
       <div className="dc-reading">

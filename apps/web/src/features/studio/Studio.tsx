@@ -5,7 +5,7 @@ import {Answer} from "@/components/ai-answer";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, FileText, PanelLeft, FolderCode, Terminal, Search, Database, Monitor, GitCompare, Download, RefreshCw, Braces, CheckCircle2, FileCode2, GitBranch, History, Play, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { ArrowUpRight, PanelLeft, FolderCode, Terminal, Search, Database, Monitor, GitCompare, Download, RefreshCw, CheckCircle2, GitBranch, History, Play, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useProject, useProjects } from "@/lib/queries/projects";
 import type { Project } from "@types-pkg/index";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ArrowUpRight, ArrowLeft, Check } from "lucide-react";
+import { ChevronDown, ArrowUpRight, ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/landing/navbar";
 import { Footer } from "@/components/landing/footer";
 import { LandingBackground } from "@/components/landing/landing-background";

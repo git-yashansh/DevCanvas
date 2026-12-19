@@ -1,26 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Save,
-  Cpu,
-  Mail,
-  Lock,
-  Loader2,
-  RefreshCw,
-  Server,
-  Activity,
-  Database,
-  Cloud,
-  Download,
-  Upload,
-  HardDrive,
-  CheckCircle,
-  AlertCircle,
-  FileCode,
-  Shield,
-  Clock,
-  Trash2,
-  FileJson,
-} from "lucide-react";
+import { Save, Loader2, RefreshCw, Download, Upload, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Button, Badge } from "@ui/index";
 import {
@@ -165,7 +144,7 @@ export function AdminSettingsPage() {
     const startRest = Date.now();
     let restStatus = "healthy";
     try {
-      const { data, error } = await supabase.from("profiles").select("id").limit(1);
+      const { error } = await supabase.from("profiles").select("id").limit(1);
       if (error) restStatus = "unhealthy";
     } catch {
       restStatus = "unhealthy";

@@ -1,0 +1,88 @@
+.ws-page {
+  --edge: #ffffff18;
+  --mint: #89efd1;
+  container-type: inline-size;
+  max-width: 1560px;
+  margin: auto;
+  padding: clamp(16px, 2.4vw, 40px);
+  font-size: 14px;
+  color: #f5f7fc;
+}
+.ws-page :is(header,h2,.ws-title,.ws-primary,.ws-next,.ws-row,.ws-usage,.ws-title a,form,.ws-chips,.ws-track,.ws-metrics a) {
+  display: flex; align-items: center; gap: 10px;
+}
+.ws-page :is(header,.ws-title,.ws-usage) { justify-content: space-between }
+.ws-page header { margin-bottom: 24px; flex-wrap: wrap }
+.ws-page small { font: 600 11px monospace; text-transform: uppercase; letter-spacing: .15em; color: var(--mint) }
+.ws-page h1 { line-height:1.25; font-size: clamp(25px,3cqw,38px); font-weight: 580; letter-spacing: -.04em; overflow-wrap: anywhere }
+.ws-page h2 { font-weight: 600; font-size: 17px; letter-spacing: -.02em }
+.ws-page svg { width: 17px; height: 17px; flex: none }
+.ws-page button { cursor: pointer }
+.ws-page :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px }
+.ws-page .ws-primary { background: var(--mint); color: #071b18; border-radius: 10px; padding: 11px 16px; font-weight: 650 }
+.ws-grid { display: grid; grid-template-columns: minmax(0,1.85fr) minmax(305px,1fr); gap: 18px }
+.ws-panel,.ws-metrics { border: 1px solid var(--edge); border-radius: 18px; background: #101419; min-width: 0 }
+.ws-panel { padding: clamp(18px,2cqw,30px) }
+.ws-page .ws-ai {
+  background:
+    radial-gradient(circle,#adc3ff24 .8px,transparent 1px) right top / 12px 12px,
+    radial-gradient(ellipse at 100% 0%,#3848c3,transparent 60%),
+    radial-gradient(ellipse at 10% 120%,#0c465b,transparent 55%),#10162c;
+  border-color:#9eaeff40;
+}
+.ws-ai h2 { font-size: 20px }
+.ws-ai h3 { margin: 20px 0 16px; font-size: clamp(26px,3.1cqw,42px); letter-spacing: -.045em; font-weight: 550; line-height: 1.15 }
+.ws-ai form { background:#090e1bf2; border:1px solid #a3baff4d; border-radius: 15px; padding: 9px 9px 9px 18px }
+.ws-ai form:focus-within { border-color: #9dbaff }
+.ws-ai input { flex:1; min-width:0; background:none; outline:none!important; text-overflow:ellipsis; font-size:15px }
+.ws-ai input::placeholder { color:#a0adc6 }
+.ws-ai form button { display:grid; place-items:center; border-radius:10px; background:#c3d0ff; color:#0c153b; width:40px; height:40px }
+.ws-ai button:disabled { opacity:.55; cursor:default }
+.ws-chips { margin:16px 0 8px; flex-wrap:wrap; gap:6px }
+.ws-chips button { border:1px solid #ffffff21; background:#101522a6; color:#cbd5ea; border-radius:20px; padding:6px 11px; font-size:12px }
+.ws-chips button:is(:hover,[aria-pressed=true]) { color:white; background:#31415a }
+.ws-resume { display:flex; flex-direction:column; align-items:stretch }
+.ws-resume h2 svg,.ws-next,.ws-title a,.ws-page p button { color:var(--mint) }
+.ws-resume :is(h3,.ws-name) { font-size:22px; font-weight:570; margin:20px 0 5px; line-height:1.3 }
+.ws-page p,.ws-usage,.ws-row time,.ws-row span { color:#9eaabb; font-size:13px }
+.ws-track { margin:12px 0 0; gap:5px }
+.ws-track i { flex:1; height:5px; border-radius:5px; background:#2c343f }
+.ws-track i[data-saved=true] { background:var(--mint) }
+.ws-next { margin:16px 0; font-weight:550 }
+.ws-usage { margin-top:auto; border-top:1px solid var(--edge); padding-top:14px }
+.ws-usage strong { color:white; font-family:monospace }
+.ws-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:18px 0; overflow:hidden }
+.ws-metrics a { padding:20px; color:#bdc6d3; font-size:13px }
+.ws-metrics a+a { border-left:1px solid var(--edge) }
+.ws-metrics strong { margin-left:auto; font-size:22px; font-weight:560; color:white }
+.ws-metrics svg,.ws-row svg:first-child { color:#9cb5ff }
+.ws-metrics a:nth-child(even) svg,.ws-tools a:nth-child(odd) svg:first-child { color:var(--mint) }
+.ws-title a { font-size:13px }
+.ws-panel:not(.ws-resume) > p { padding:24px 0 }
+.ws-row { padding:15px 0; border-bottom:1px solid var(--edge) }
+.ws-row:last-child { border:0; padding-bottom:0 }
+.ws-row div,.ws-tools b { min-width:0; flex:1 }
+.ws-page :is(.ws-row b,.ws-row p,.ws-name) { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.ws-row b { font-weight:550 }
+.ws-row time { min-width:48px; text-align:right }
+.ws-row svg:last-child { color:#8491aa }
+.ws-tools h2 { margin-bottom:12px }
+.ws-page :is(.ws-row,.ws-name,.ws-usage):hover,.ws-row:hover svg:last-child { color:var(--mint) }
+.ws-metrics a:hover { background:#ffffff08 }
+@container (max-width: 1050px) {
+  .ws-metrics a { flex-wrap:wrap; gap:6px; padding:14px }
+  .ws-metrics strong { width:100% }
+}
+@container (max-width: 780px) {
+  .ws-grid { grid-template-columns:minmax(0,1fr) }
+  .ws-metrics { grid-template-columns:1fr 1fr }
+  .ws-metrics a:nth-child(3) { border-left:0 }
+  .ws-metrics a:nth-child(n+3) { border-top:1px solid var(--edge) }
+}
+@container (max-width: 480px) {
+  .ws-row time,.ws-metrics svg { display:none }
+  .ws-row span { font-size:11px }
+  .ws-metrics a { padding:12px; font-size:12px }
+  .ws-ai input { font-size:16px }
+  .ws-chips button { font-size:11px; padding:6px 9px }
+}

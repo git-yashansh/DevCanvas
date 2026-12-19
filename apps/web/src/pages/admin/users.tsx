@@ -11,7 +11,6 @@ import {
   FolderGit2,
   Ticket,
 } from "lucide-react";
-import { Badge } from "@ui/index";
 import { cn } from "@utils/index";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -30,14 +29,13 @@ export function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"created_at" | "full_name" | "last_seen">("created_at");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
   // React Query Hooks
-  const { data: profiles = [], isLoading: loading, isError, refetch } = useAdminUsers({ sortBy, sortOrder });
+  const { data: profiles = [], isLoading: loading, isError, refetch } = useAdminUsers({ sortBy, sortOrder: "desc" });
   const { mutateAsync: updateRole } = useUpdateUserRole();
   const { mutateAsync: updateStatus } = useUpdateUserStatus();
   const { mutateAsync: deleteUser } = useDeleteUser();

@@ -2,38 +2,10 @@ import { useInterview } from "@/components/project/requirements";
 import { DesignEditor } from "@/components/project/design-editor";
 import smudgeTexture from "@/styles/smudge.png";
 import generatorGrainTexture from "@/styles/generator-grain.png";
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Sparkles,
-  Loader2,
-  AlertCircle,
-  Server,
-  Database,
-  Zap,
-  Layers,
-  Globe,
-  HardDrive,
-  Cpu,
-  Box,
-  Cloud,
-  DollarSign,
-  Shield,
-  TrendingUp,
-  RefreshCw,
-  Download,
-  Eye,
-  X,
-  CheckCircle2,
-  FileText,
-  FileCode,
-  AlertTriangle,
-  ChevronRight,
-  TrendingDown,
-  Info,
-  Minimize,
-} from "lucide-react";
+import { Sparkles, AlertCircle, Server, Database, Zap, Layers, Globe, HardDrive, Cpu, Box, Cloud, DollarSign, Shield, TrendingUp, RefreshCw, Download, Eye, CheckCircle2, AlertTriangle, ChevronRight, Minimize } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ArchitectureDiagram } from "@/components/architecture/architecture-diagram";
@@ -47,12 +19,7 @@ import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
-import type {
-  Architecture,
-  ArchitectureService,
-  ArchitectureConnection,
-  ServiceType,
-} from "@/lib/types/architecture";
+import type { Architecture, ArchitectureService, ServiceType } from "@/lib/types/architecture";
 
 const EXAMPLE_PROMPTS = [
   "A multi-tenant SaaS platform with billing, RBAC, and real-time collaboration",
@@ -109,7 +76,6 @@ function getServiceLayer(type: ServiceType): number {
 
 export function ArchitectureGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { session } = useAuth();
   const interview = useInterview();
   const aiQueue = useAIQueue();
@@ -241,8 +207,6 @@ export function ArchitectureGeneratorPage() {
     const isWorker = selectedService.type === "worker";
     const isQueue = selectedService.type === "queue";
     const isStorage = selectedService.type === "storage";
-    const isClient = selectedService.type === "client";
-    const isExternal = selectedService.type === "external";
 
     let purpose = "Provides system interface capabilities.";
     let rps = "N/A";
@@ -705,7 +669,6 @@ export function ArchitectureGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -732,7 +695,6 @@ export function ArchitectureGeneratorPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -744,7 +706,6 @@ export function ArchitectureGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.45) -10%, rgba(6, 182, 212, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(99, 102, 241, 0.45) -10%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -755,7 +716,6 @@ export function ArchitectureGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.3) -20%, rgba(99, 102, 241, 0.25) 30%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

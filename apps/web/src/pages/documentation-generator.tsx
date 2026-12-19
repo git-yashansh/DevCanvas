@@ -3,27 +3,16 @@ import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  FileText,
-  Sparkles,
-  Layers,
-  BookOpen,
-  Terminal,
-  ShieldAlert,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { FileText, Sparkles, BookOpen, Terminal, ShieldAlert, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { AILoader } from "@/components/dashboard/AILoader";
 import { GeneratorReport } from "@/components/dashboard/GeneratorReport";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 
 export function DocumentationGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   
   const [projectPrompt, setProjectPrompt] = useState("");
@@ -120,7 +109,6 @@ export function DocumentationGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -147,7 +135,6 @@ export function DocumentationGeneratorPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -159,7 +146,6 @@ export function DocumentationGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(251, 146, 60, 0.45) -10%, rgba(251, 146, 60, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(244, 63, 94, 0.45) -10%, rgba(244, 63, 94, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -170,7 +156,6 @@ export function DocumentationGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(245, 158, 11, 0.3) -20%, rgba(251, 146, 60, 0.25) 30%, rgba(251, 146, 60, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

@@ -49,10 +49,8 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
 
   const mainRef = useRef<HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -60,7 +58,6 @@ export function AdminLayout() {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setMobileOpen(false);
     setShowUserMenu(false);
-    setShowNotifications(false);
   }, [location.pathname]);
 
   // Close dropdowns on outside click
@@ -69,14 +66,10 @@ export function AdminLayout() {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setShowUserMenu(false);
       }
-      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
-        setShowNotifications(false);
-      }
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setShowUserMenu(false);
-        setShowNotifications(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -180,7 +173,7 @@ export function AdminLayout() {
       <div className="relative flex flex-1 flex-col overflow-hidden z-10">
         
         {/* Top Navbar */}
-        <header className="relative z-40 flex shrink-0 h-16 items-center justify-between gap-2 border-b border-white/[0.08] bg-surface/70 backdrop-blur-xl px-3 sm:px-6">
+        <header className="relative z-40 flex shrink-0 h-16 items-center justify-between gap-2 border-b border-white/[0.08] bg-surface px-3 sm:px-6">
           
           {/* Breadcrumbs & Search bar */}
           <div className="flex min-w-0 items-center gap-2 md:gap-6">

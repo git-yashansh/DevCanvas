@@ -1,42 +1,11 @@
 import { RepositoryEvidence } from "./repository-evidence";
 import smudgeTexture from "@/styles/smudge.png";
 import generatorGrainTexture from "@/styles/generator-grain.png";
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  GitBranch,
-  Search,
-  Sparkles,
-  AlertCircle,
-  FolderTree,
-  ShieldAlert,
-  Clock,
-  Database,
-  Cpu,
-  RefreshCw,
-  Play,
-  Pause,
-  SkipForward,
-  RotateCcw,
-  Download,
-  Info,
-  Check,
-  TrendingUp,
-  FileCode,
-  Box,
-  Layers,
-  ChevronRight,
-  ChevronDown,
-  HelpCircle,
-  Zap,
-  Activity,
-  Award
-} from "lucide-react";
+import { GitBranch, Sparkles, FolderTree, ShieldAlert, Clock, Cpu, Play, Pause, SkipForward, RotateCcw, FileCode, ChevronRight, ChevronDown, Zap } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
@@ -67,8 +36,6 @@ interface RepoFile {
 }
 
 export function RepoAnalyzerPage() {
-  const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   
   const [repoUrl, setRepoUrl] = useState("");
@@ -77,9 +44,6 @@ export function RepoAnalyzerPage() {
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<any | null>(null);
   const [repoFiles, setRepoFiles] = useState<Record<string, RepoFile>>({});
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
 
   const nodes = useMemo(() => Object.values(repoFiles).map((file,index) => ({
     id:file.id, name:file.name, type:file.layer || file.type, col:1 + index % 5, row:1 + Math.floor(index / 5),
@@ -101,23 +65,7 @@ export function RepoAnalyzerPage() {
   // Replay walkthrough engine state
   const [isReplaying, setIsReplaying] = useState(false);
   const [replayStepIndex, setReplayStepIndex] = useState(-1);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1500); // ms
-
-  const projectId = searchParams.get("projectId");
-
-  // Load project repo spec if exists
-  useEffect(() => {
-    if (!projectId) return;
-    async function loadProjectRepo() {
-      const { data, error } = await supabase
-        .from("projects")
-        .select("description")
-        .eq("id", projectId)
-        .maybeSingle();
-      if (error) console.warn("Failed to load project repo:", error);
-    }
-    loadProjectRepo();
-  }, [projectId]);
+  const playbackSpeed = 1500; // ms
 
   // Understand walkthrough timing loop
   useEffect(() => {
@@ -233,7 +181,6 @@ export function RepoAnalyzerPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -260,7 +207,6 @@ export function RepoAnalyzerPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -272,7 +218,6 @@ export function RepoAnalyzerPage() {
                 radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.45) -10%, rgba(6, 182, 212, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(56, 189, 248, 0.45) -10%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -283,7 +228,6 @@ export function RepoAnalyzerPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(59, 130, 246, 0.3) -20%, rgba(56, 189, 248, 0.25) 30%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

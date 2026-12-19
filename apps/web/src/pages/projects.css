@@ -104,3 +104,8 @@
  .pl-head small{display:none}
  .pl-list .pl-meter{display:none}
 }
+.pl-results .pl-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 240px;
+}
+.pl-results.pl-list .pl-card { contain-intrinsic-block-size: auto 64px }

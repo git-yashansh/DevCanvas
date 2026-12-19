@@ -305,7 +305,7 @@ const ProjectHero = React.forwardRef<PromptActions>(function ProjectHero(_, ref)
               void handleStartGeneration();
             }}
           >
-            <div className="search-container-inner px-5 pt-5 pb-4 bg-[#0d1117]/90 backdrop-blur-md rounded-xl border border-white/10 shadow-2xl relative">
+            <div className="search-container-inner px-5 pt-5 pb-4 bg-[#0d1117]/90 rounded-xl border border-white/10 shadow-2xl relative">
               {/* Hidden file input */}
               <input 
                 type="file"
@@ -390,7 +390,7 @@ const ProjectHero = React.forwardRef<PromptActions>(function ProjectHero(_, ref)
 
                   {/* Advanced Dropdown Options Menu */}
                   {optionsMenuOpen && (
-                    <div className="absolute right-0 bottom-11 w-64 bg-[#0d1117] border border-white/10 rounded-xl shadow-2xl p-1.5 z-30 flex flex-col gap-0.5 text-left animate-fade-in backdrop-blur-md">
+                    <div className="absolute right-0 bottom-11 w-64 bg-[#0d1117] border border-white/10 rounded-xl shadow-2xl p-1.5 z-30 flex flex-col gap-0.5 text-left animate-fade-in">
                       <button type="button"
                         onClick={() => {
                           setOptionsMenuOpen(false);
@@ -449,7 +449,7 @@ const ProjectHero = React.forwardRef<PromptActions>(function ProjectHero(_, ref)
               <button
                 key={idx}
                 onClick={() => setPromptText(p.prompt)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-black/40 backdrop-blur-md hover:bg-white/10 hover:border-white/30 text-white/80 hover:text-white transition-all cursor-pointer select-none"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/15 bg-black/55 hover:bg-white/10 hover:border-white/30 text-white/80 hover:text-white transition-all cursor-pointer select-none"
               >
                 <Icon className="h-3.5 w-3.5 text-white/60" />
                 <span>{p.label}</span>

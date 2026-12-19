@@ -1,30 +1,8 @@
 import { useCallback } from "react";
-import { NavLink, useLocation, Link } from "react-router-dom";
-import {
-  Home,
-  LayoutDashboard,
-  FolderKanban,
-  MessageSquare,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  GitBranch,
-  FileText,
-  MoreHorizontal,
-  Settings,
-  LifeBuoy,
-  Menu,
-  Zap,
-  Plus,
-  ArrowUpRight,
-  User,
-  Server,
-  type LucideIcon,
-} from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Home, LayoutDashboard, FolderKanban, MessageSquare, Boxes, Database, Code2, ShieldCheck, GitBranch, FileText, MoreHorizontal, Settings, LifeBuoy, Menu, Zap, Server, type LucideIcon } from "lucide-react";
 import { useUIStore } from "@/lib/ui-store";
 import { useBuilderUsage } from "@/features/builder/usage";
-import { useAuth } from "@/lib/auth-context";
 import { cn } from "@utils/index";
 
 // ── Nav Data Definitions ─────────────────────────────────────
@@ -268,7 +246,7 @@ export function Sidebar() {
                   <Zap className="h-3.5 w-3.5 text-emerald-400" /> Builder today
                 </span>
                 <span className="text-[11px] text-neutral-400 font-mono font-semibold">
-                  {usage ? usage.used+"/"+(usage.limit??"∞") : "—"}
+                  {typeof usage?.used === "number" ? usage.used+"/"+(usage.limit??"∞") : "—"}
                 </span>
               </div>
 

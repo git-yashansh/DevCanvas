@@ -1,25 +1,10 @@
 import { useState, useEffect } from "react";
-import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  Clock,
-  Globe,
-  Compass,
-  Monitor,
-  Loader2,
-  RefreshCw,
-  Download,
-  Cpu,
-  FolderGit2,
-  Ticket,
-  Mail,
-} from "lucide-react";
+import { BarChart3, TrendingUp, Users, Globe, Compass, Monitor, Loader2, RefreshCw, Download, Cpu, FolderGit2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAdminAnalytics } from "@/services/admin/hooks";
 
 // Reusable SVG Line/Area Chart Component
-function SVGLineChart({ data, xKey, yKey, color = "#f97316" }: { data: any[]; xKey: string; yKey: string; color?: string }) {
+function SVGLineChart({ data, yKey, color = "#f97316" }: { data: any[]; yKey: string; color?: string }) {
   if (data.length === 0) return <div className="text-neutral-500 text-xs py-12 text-center font-mono">No data points recorded yet</div>;
   const maxVal = Math.max(...data.map(d => d[yKey]), 1);
   const width = 500;
@@ -45,7 +30,7 @@ function SVGLineChart({ data, xKey, yKey, color = "#f97316" }: { data: any[]; xK
 }
 
 // Reusable SVG Bar Chart Component
-function SVGBarChart({ data, xKey, yKey, color = "#6366f1" }: { data: any[]; xKey: string; yKey: string; color?: string }) {
+function SVGBarChart({ data, yKey, color = "#6366f1" }: { data: any[]; yKey: string; color?: string }) {
   if (data.length === 0) return <div className="text-neutral-500 text-xs py-12 text-center font-mono">No data points recorded yet</div>;
   const maxVal = Math.max(...data.map(d => d[yKey]), 1);
   const width = 500;
@@ -306,7 +291,7 @@ export function AdminAnalyticsPage() {
                 <span className="text-[10px] text-neutral-400 font-mono">Live Database Computed</span>
               </div>
               <div className="h-44 flex items-end">
-                <SVGLineChart data={metrics.userRegistrations} xKey="date" yKey="count" color="#f97316" />
+                <SVGLineChart data={metrics.userRegistrations} yKey="count" color="#f97316" />
               </div>
               <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
                 {metrics.userRegistrations.map((d, idx) => (
@@ -362,7 +347,7 @@ export function AdminAnalyticsPage() {
           <div className="lg:col-span-8 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-4">
             <span className="font-heading text-xs font-bold text-white block uppercase tracking-wider border-b border-white/5 pb-3">AI Generator Usage Metrics</span>
             <div className="h-56 flex items-end">
-              <SVGBarChart data={metrics.generatorUsage} xKey="generator" yKey="count" color="#f97316" />
+              <SVGBarChart data={metrics.generatorUsage} yKey="count" color="#f97316" />
             </div>
             <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
               {metrics.generatorUsage.map((d, idx) => (
@@ -406,7 +391,7 @@ export function AdminAnalyticsPage() {
           <div className="lg:col-span-8 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-4">
             <span className="font-heading text-xs font-bold text-white block uppercase tracking-wider border-b border-white/5 pb-3">Monthly Project Creations</span>
             <div className="h-56 flex items-end">
-              <SVGBarChart data={metrics.projectsPerMonth} xKey="month" yKey="count" color="#6366f1" />
+              <SVGBarChart data={metrics.projectsPerMonth} yKey="count" color="#6366f1" />
             </div>
             <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
               {metrics.projectsPerMonth.map((d, idx) => (

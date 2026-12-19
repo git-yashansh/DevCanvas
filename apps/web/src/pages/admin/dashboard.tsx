@@ -1,27 +1,9 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { cacheManager } from "@/lib/cache";
 import { useAdminDashboard } from "@/services/admin/hooks";
-import {
-  Users,
-  Cpu,
-  Ticket,
-  FolderGit2,
-  Activity,
-  AlertTriangle,
-  Zap,
-  TrendingUp,
-  Database,
-  ArrowUpRight,
-  UserCheck,
-  Server,
-  ShieldCheck,
-  MessageSquareCode,
-  Star,
-  Layers,
-  Clock,
-} from "lucide-react";
+import { Users, Cpu, FolderGit2, Activity, AlertTriangle, Zap, Database, ArrowUpRight, UserCheck, ShieldCheck, MessageSquareCode, Star, Layers } from "lucide-react";
 
 export function AdminDashboardPage() {
   const { data: dashboardData, isLoading, isError, refetch } = useAdminDashboard();
@@ -53,7 +35,9 @@ export function AdminDashboardPage() {
   }, [refetch]);
 
   if (isLoading) return <p role="status" className="p-6">Loading dashboard...</p>;
-  if (isError || !dashboardData) return <p role="alert" className="p-6">Dashboard unavailable. <button onClick={() => refetch()}>Retry</button></p>;
+  if (isError || !dashboardData?.metrics || Array.isArray(dashboardData.metrics) || !Array.isArray(dashboardData.recentLogs)) {
+    return <p role="alert" className="p-6">Dashboard unavailable. <button onClick={() => refetch()}>Retry</button></p>;
+  }
   const { metrics: counts, recentLogs } = dashboardData;
 
   // Primary Operational Stats Cards

@@ -5,34 +5,7 @@ import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Database,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  Download,
-  RefreshCw,
-  Copy,
-  Check,
-  Table2,
-  KeyRound,
-  Link2,
-  TrendingUp,
-  Layers,
-  Save,
-  Shield,
-  Search,
-  ChevronRight,
-  TrendingDown,
-  Info,
-  Maximize2,
-  Minimize2,
-  Eye,
-  X,
-  CheckCircle2,
-  FileCode,
-  FileText,
-} from "lucide-react";
+import { Database, AlertCircle, Sparkles, Download, RefreshCw, Copy, Check, Table2, KeyRound, Link2, TrendingUp, Layers, Save, Search, Info, X, FileCode } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ERDiagram } from "@/components/architecture/er-diagram";
@@ -46,11 +19,7 @@ import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
 import { Stack } from "@/lib/algorithms";
-import type {
-  DatabaseSchema,
-  SchemaTable,
-  SchemaColumn,
-} from "@/lib/types/database-schema";
+import type { DatabaseSchema, SchemaTable } from "@/lib/types/database-schema";
 
 type Dialect = "postgresql" | "mysql" | "sqlite";
 
@@ -265,7 +234,6 @@ export function DatabaseDesignerPage() {
   const [isExportDropdownOpen, setIsExportDropdownOpen] = useState(false);
   const [isSqlExpanded, setIsSqlExpanded] = useState(true);
   const [breadcrumb, setBreadcrumb] = useState<string[]>([]);
-  const [activeRecommendationId, setActiveRecommendationId] = useState<number | null>(null);
 
   // Undo / Redo Stacks using custom algorithms class
   const undoStack = useMemo(() => new Stack<DatabaseSchema>(), []);
@@ -723,7 +691,6 @@ export function DatabaseDesignerPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -750,7 +717,6 @@ export function DatabaseDesignerPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -762,7 +728,6 @@ export function DatabaseDesignerPage() {
                 radial-gradient(ellipse at bottom right, rgba(168, 85, 247, 0.45) -10%, rgba(168, 85, 247, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(99, 102, 241, 0.45) -10%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -773,7 +738,6 @@ export function DatabaseDesignerPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(217, 70, 239, 0.3) -20%, rgba(99, 102, 241, 0.25) 30%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

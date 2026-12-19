@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import beams from "@/styles/beams.webp";
 import burst from "@/styles/prismatic.webp";
 import { Navbar } from "@/components/landing/navbar";
@@ -17,6 +18,7 @@ import { SecurityPreview } from "@/components/landing/security-preview";
 import "./landing.css";
 
 export function LandingPage() {
+  const hero = useRef<HTMLDivElement>(null);
   // Set high-quality structured schema for the website homepage
   const homepageSchema = {
     "@context": "https://schema.org",
@@ -30,12 +32,12 @@ export function LandingPage() {
     <div className="original-landing relative min-h-screen">
       <SEO schema={homepageSchema} />
       <div className="fixed inset-0 z-0">
-        <LandingBackground />
+        <LandingBackground hero={hero} />
       </div>
       <div className="relative z-10">
         <Navbar />
         <main>
-          <Hero />
+          <div ref={hero}><Hero /></div>
           <Features />
           <SecurityPreview />
 

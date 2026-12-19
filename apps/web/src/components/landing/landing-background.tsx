@@ -22,19 +22,21 @@ function useParticleTile(ref: React.RefObject<HTMLCanvasElement>) {
   }, [ref]);
 }
 
-export function LandingBackground() {
+export function LandingBackground({ hero }: { hero?: React.RefObject<HTMLDivElement | null> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   useParticleTile(canvasRef);
   useEffect(() => {
     const video = videoRef.current;
+    // A fixed video itself always intersects, even behind opaque sections.
     if (!video) return;
-    return observeVisibility(video, visible => {
+    return observeVisibility(hero?.current ?? video, visible => {
+      video.parentElement?.toggleAttribute("data-paused", !visible);
       if (visible) void video.play().catch(() => {});
       else video.pause();
     });
-  }, []);
+  }, [hero]);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[#06040f]">

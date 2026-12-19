@@ -60,9 +60,9 @@ export function DashboardLayout() {
         {mobileSidebarOpen ? (
           <MobileSidebar onClose={() => setMobileSidebar(false)} />
         ) : null}
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div data-workbench={isHome || isChat ? undefined : ""} className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
           <Topbar />
-          <main ref={mainRef} data-workbench={isHome ? undefined : ""} className="flex-1 min-h-0 overflow-y-auto no-scrollbar" style={{ paddingTop: "4rem" }}>
+          <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar" style={{ paddingTop: "4rem" }}>
             <RouteView><Outlet /></RouteView>
           </main>
         </div>

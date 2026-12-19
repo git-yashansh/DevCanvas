@@ -3,47 +3,14 @@ import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ShieldCheck,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  ChevronDown,
-  ChevronRight,
-  TrendingUp,
-  Clock,
-  Zap,
-  Save,
-  Check,
-  Download,
-  Server,
-  Database,
-  Cpu,
-  HardDrive,
-  Cloud,
-  Globe,
-  Layers,
-  Shield,
-  FileCode,
-  ListFilter
-} from "lucide-react";
+import { ShieldCheck, AlertCircle, Sparkles, RefreshCw, Info, Save, Check, Download, Server, Database, Globe, Shield, FileCode, ListFilter } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
-import type {
-  SecurityAnalysis,
-  SecurityFinding,
-  Severity,
-  OwaspStatus,
-} from "@/lib/types/security";
+import type { SecurityAnalysis } from "@/lib/types/security";
 
 const GRADE_COLORS: Record<string, string> = {
   "A+": "text-success-400",
@@ -273,19 +240,6 @@ const COMPLIANCE_ITEMS = [
   { standard: "PCI DSS v4.0", status: "Warning", progress: 74, scope: "Payment processing security, SSL edge ciphers, webhook tests", recs: "Enforce webhook signature validation and disable legacy TLS fallback ciphers." }
 ];
 
-const CATEGORY_SCORES = [
-  { name: "Authentication", score: 92, status: "Secure", color: "bg-emerald-500" },
-  { name: "Authorization", score: 85, status: "Secure", color: "bg-emerald-500" },
-  { name: "Encryption", score: 88, status: "Secure", color: "bg-emerald-500" },
-  { name: "Network Security", score: 90, status: "Secure", color: "bg-emerald-500" },
-  { name: "API Security", score: 84, status: "Secure", color: "bg-emerald-500" },
-  { name: "Infrastructure", score: 89, status: "Secure", color: "bg-emerald-500" },
-  { name: "Secrets Management", score: 75, status: "Needs Improvement", color: "bg-warning-500" },
-  { name: "Compliance", score: 86, status: "Secure", color: "bg-emerald-500" },
-  { name: "Logging & Audit", score: 80, status: "Needs Improvement", color: "bg-warning-500" },
-  { name: "Monitoring", score: 78, status: "Needs Improvement", color: "bg-warning-500" }
-];
-
 const RISK_FINDINGS = [
   { title: "JWT Signature Validation Bypass", level: "Critical", likelihood: "Possible", impact: "Severe", priority: "P0", component: "Authentication Engine", status: "Open" },
   { title: "Plaintext DB Ingress Transport Config", level: "High", likelihood: "Likely", impact: "Major", priority: "P1", component: "PostgreSQL Database", status: "Open" },
@@ -306,7 +260,6 @@ const EXAMPLE_PROMPTS = [
 
 export function SecurityCenterPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   const [prompt, setPrompt] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
@@ -522,7 +475,6 @@ export function SecurityCenterPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -549,7 +501,6 @@ export function SecurityCenterPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -561,7 +512,6 @@ export function SecurityCenterPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(245, 158, 11, 0.45) -10%, rgba(245, 158, 11, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -572,7 +522,6 @@ export function SecurityCenterPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(20, 184, 166, 0.3) -20%, rgba(245, 158, 11, 0.25) 30%, rgba(245, 158, 11, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

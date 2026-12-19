@@ -1,31 +1,10 @@
 import { useInterview } from "@/components/project/requirements";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Loader2,
-  AlertCircle,
-  ArrowLeft,
-  Sparkles,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  Zap,
-  CheckCircle2,
-  ChevronRight,
-  ChevronLeft,
-  Briefcase,
-  Users,
-  Compass,
-  FileText,
-  Rocket,
-  Plus,
-} from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, Sparkles, Code2, CheckCircle2, ChevronRight, ChevronLeft, Users, Compass } from "lucide-react";
 import { Button, Badge } from "@ui/index";
 import { useCreateProject } from "@/lib/queries/projects";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase";
 import { cn } from "@utils/cn";
 import { runJob } from "@/lib/project-generation";
 
@@ -85,7 +64,7 @@ export function NewProjectPage() {
   const [projectName, setProjectName] = useState("");
   const [shortDesc, setShortDesc] = useState("");
   const [category, setCategory] = useState("SaaS");
-  const [problemSolved, setProblemSolved] = useState("");
+  const problemSolved = "";
   const [targetUsers, setTargetUsers] = useState("");
 
   // Roles & Features

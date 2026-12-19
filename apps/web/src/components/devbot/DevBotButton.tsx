@@ -3,7 +3,7 @@ import botLogo from "../../styles/botlogo.png";
 import "./devbot.css";
 
 export function DevBotButton({ inline = false }: { inline?: boolean } = {}) {
-  const { chatOpen, openChat, closeChat } = useDevBot();
+  const { chatOpen, openChat } = useDevBot();
 
   if (chatOpen) return null;
 

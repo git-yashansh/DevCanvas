@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderGit2, Loader2, Download, Search, Trash2 } from "lucide-react";
+import { Loader2, Search, Trash2 } from "lucide-react";
 import { Badge } from "@ui/index";
 import { useAdminProjects, useDeleteProject } from "@/services/admin/hooks";
 

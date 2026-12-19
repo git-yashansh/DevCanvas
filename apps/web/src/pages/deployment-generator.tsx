@@ -3,29 +3,16 @@ import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Rocket,
-  Sparkles,
-  Layers,
-  Cpu,
-  Server,
-  ShieldCheck,
-  PlayCircle,
-  FileCode,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Rocket, Sparkles, Layers, Cpu, Server, PlayCircle, FileCode, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { AILoader } from "@/components/dashboard/AILoader";
 import { GeneratorReport } from "@/components/dashboard/GeneratorReport";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 
 export function DeploymentGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   
   const [deploymentPrompt, setDeploymentPrompt] = useState("");
@@ -122,7 +109,6 @@ export function DeploymentGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -149,7 +135,6 @@ export function DeploymentGeneratorPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -161,7 +146,6 @@ export function DeploymentGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(56, 189, 248, 0.45) -10%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -172,7 +156,6 @@ export function DeploymentGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(6, 182, 212, 0.3) -20%, rgba(56, 189, 248, 0.25) 30%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

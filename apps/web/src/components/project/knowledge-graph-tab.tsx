@@ -1,6 +1,6 @@
 import { DesignEditor } from "@/components/project/design-editor";
 import { useState, useMemo } from "react";
-import { Network, Sparkles, Layers, Database, Code2, ShieldCheck, Rocket } from "lucide-react";
+import { Network, Layers, Database, Code2, ShieldCheck, Rocket } from "lucide-react";
 import { Badge } from "@ui/index";
 import type { Project } from "@types-pkg/index";
 import { cn } from "@utils/index";

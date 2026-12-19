@@ -6,34 +6,7 @@ import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Code2,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  Download,
-  RefreshCw,
-  Copy,
-  Check,
-  Lock,
-  Unlock,
-  ChevronDown,
-  ChevronRight,
-  Server,
-  Shield,
-  Zap,
-  Layers,
-  Save,
-  Play,
-  Square,
-  Flame,
-  Clock,
-  Activity,
-  FileCode,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-} from "lucide-react";
+import { Code2, Loader2, AlertCircle, Sparkles, Download, RefreshCw, Copy, Check, Lock, Unlock, ChevronDown, ChevronRight, Server, Shield, Zap, Layers, Save, Play, Square, Activity, FileCode, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useAuth } from "@/lib/auth-context";
@@ -44,8 +17,6 @@ import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
 import type { ApiSpec, ApiEndpoint, HttpMethod } from "@/lib/types/api-spec";
 
-type Dialect = "postgresql" | "mysql" | "sqlite";
-
 const METHOD_COLORS: Record<HttpMethod, string> = {
   GET: "bg-success-500/15 text-success-400 border-success-500/20",
   POST: "bg-primary-500/15 text-primary-400 border-primary-500/20",
@@ -53,14 +24,6 @@ const METHOD_COLORS: Record<HttpMethod, string> = {
   PATCH: "bg-accent-500/15 text-accent-400 border-accent-500/20",
   DELETE: "bg-danger-500/15 text-danger-400 border-danger-500/20",
 };
-
-const EXAMPLE_PROMPTS = [
-  "A REST API for a task management app with projects, tasks, and user assignments",
-  "An e-commerce API with product catalog, cart, orders, and payment webhooks",
-  "A social platform API with profiles, posts, follows, and notifications",
-  "A SaaS API with organizations, members, RBAC, and audit logs",
-  "A content management API with articles, tags, categories, and media uploads",
-];
 
 // Pipeline Steps Definitions for ER/Pipeline Request flow
 const PIPELINE_STEPS = [
@@ -826,7 +789,6 @@ export function ApiGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -853,7 +815,6 @@ export function ApiGeneratorPage() {
             style={{
               backgroundSize: "contain",
               backgroundImage: `url(${smudgeTexture})`,
-              backdropFilter: "blur(1px)",
             }}
           />
 
@@ -865,7 +826,6 @@ export function ApiGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(20, 184, 166, 0.45) -10%, rgba(20, 184, 166, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -876,7 +836,6 @@ export function ApiGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(52, 211, 153, 0.3) -20%, rgba(20, 184, 166, 0.25) 30%, rgba(20, 184, 166, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 
