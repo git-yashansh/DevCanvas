@@ -1,19 +1,5 @@
 import { useState, useMemo } from "react";
-import {
-  Download,
-  CheckCircle2,
-  FileCode,
-  Zap,
-  Bot,
-  Cpu,
-  Sparkles,
-  Terminal,
-  Wand2,
-  FileText,
-  Copy,
-  Check,
-  Package,
-} from "lucide-react";
+import { Download, CheckCircle2, FileCode, Zap, Bot, Cpu, Sparkles, Terminal, Wand2, Copy, Check, Package } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import type { Project } from "@types-pkg/index";
 import { cn } from "@utils/index";

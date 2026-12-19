@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ArrowUpRight, ArrowLeft, Check } from "lucide-react";
+import { ChevronDown, ArrowUpRight, ArrowLeft } from "lucide-react";
 import { Navbar } from "@/components/landing/navbar";
 import { Footer } from "@/components/landing/footer";
 import { LandingBackground } from "@/components/landing/landing-background";
@@ -17,14 +17,10 @@ export function ToolLandingPage({ toolKey }: ToolLandingPageProps) {
   const data = toolsData[toolKey];
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Scroll to top on route change
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [toolKey]);
 
   if (!data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090B] text-white">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-white">
         <p className="text-xl">Landing page not found.</p>
         <Link to="/" className="mt-4 text-primary-400 hover:underline">
           Go back home
@@ -108,7 +104,7 @@ export function ToolLandingPage({ toolKey }: ToolLandingPageProps) {
   const otherTools = Object.values(toolsData).filter((t) => t.key !== toolKey);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#09090B] text-white">
+    <div className="relative min-h-screen overflow-x-hidden bg-background text-white">
       {/* Dynamic SEO Tags & Schema Injection */}
       <SEO
         title={data.title}

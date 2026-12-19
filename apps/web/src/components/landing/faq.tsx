@@ -53,11 +53,12 @@ export function FAQ() {
             return (
               <div key={faq.question}
                 className={cn(
-                  "overflow-hidden rounded-2xl border backdrop-blur-xl shadow-xl transition-all duration-200",
+                  "landing-question overflow-hidden rounded-2xl border transition-colors duration-200",
                   isOpen ? "border-indigo-500/40 bg-[#0c0a1d]/90" : "border-white/12 bg-[#090715]/85 hover:border-white/20",
                 )}>
                 <h3 className="m-0">
                   <button
+                    aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen ? null : i)}
                     className="flex w-full items-center justify-between px-6 py-5 text-left text-base font-semibold text-white focus:outline-none">
                     <span>{faq.question}</span>

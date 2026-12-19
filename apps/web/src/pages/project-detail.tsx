@@ -1,62 +1,17 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  ArrowLeft,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  FileText,
-  GitBranch,
-  Rocket,
-  Settings,
-  MessageSquare,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  Download,
-  Share2,
-  Copy,
-  Check,
-  Search,
-  Command,
-  Zap,
-  Award,
-  Layers,
-  Cpu,
-  Server,
-  RefreshCw,
-  Edit3,
-  Trash2,
-  ExternalLink,
-  Shield,
-  FileCode,
-  Lock,
-  Globe,
-  Sliders,
-  Terminal,
-  Bot,
-  Wand2,
-  X,
-  Network,
-  TrendingUp,
-  Package,
-  type LucideIcon,
-} from "lucide-react";
+import {ReviseDesign} from "@/components/project/revise-design";
+import {useInterview} from "@/components/project/requirements";
+import "./project-detail.css";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ArrowLeft, Boxes, Database, Code2, ShieldCheck, FileText, GitBranch, Rocket, Settings, MessageSquare, Loader2, AlertCircle, Sparkles, CheckCircle2, ArrowRight, Download, Share2, Copy, Check, Search, Zap, Cpu, Server, Edit3, FileCode, Terminal, Bot, Wand2, Network, TrendingUp, Package, type LucideIcon } from "lucide-react";
 import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
-import { useProject, useDeleteProject, useUpdateProject, useCreateProject } from "@/lib/queries/projects";
-import { ChatPanel } from "@/components/dashboard/chat-panel";
+import { useProject, confirmProjectDeletion, useDeleteProject, useUpdateProject, useCreateProject } from "@/lib/queries/projects";
 import { ValidationCenterTab } from "@/components/project/validation-center-tab";
 import { ProjectInsightsTab } from "@/components/project/project-insights-tab";
 import { BlueprintCenterTab } from "@/components/project/blueprint-center-tab";
 import { ProjectKnowledgeGraphTab } from "@/components/project/knowledge-graph-tab";
-import { ProjectContextPanel } from "@/components/project/project-context-panel";
-import { analyzeProjectConsistency } from "@/lib/utils/consistency-checker";
-import { useAuth } from "@/lib/auth-context";
+import { GENERATE_STEPS, useGenerationJobs } from "@/lib/project-generation";
 import { supabase } from "@/lib/supabase";
 import { formatDate, cn } from "@utils/index";
 
@@ -135,7 +90,7 @@ const GENERATORS: GeneratorDef[] = [
     dataKey: "security_report",
     description: (p) =>
       p?.security_report
-        ? `Score: ${p.security_report.score ?? "88"}/100 · ${p.security_report.findings?.length ?? 0} OWASP Audits`
+        ? `Security report saved`
         : "Audit attack surface & vulnerabilities",
   },
   {
@@ -182,16 +137,6 @@ const GENERATORS: GeneratorDef[] = [
   },
 ];
 
-const GENERATE_STEPS = [
-  { key: "architecture", label: "System Architecture",  field: "architecture",    endpoint: "generate-architecture",    bodyFn: (p: string) => ({ prompt: p }),         responseFn: (d: any) => d.architecture },
-  { key: "database",     label: "Database Schema",      field: "database_schema", endpoint: "generate-database-schema", bodyFn: (p: string) => ({ prompt: p, dialect: "postgresql" }), responseFn: (d: any) => d.schema },
-  { key: "api",          label: "API Specification",    field: "api_spec",        endpoint: "generate-api-spec",        bodyFn: (p: string) => ({ prompt: p }),         responseFn: (d: any) => d.spec },
-  { key: "security",     label: "Security Report",      field: "security_report", endpoint: "analyze-security",         bodyFn: (p: string) => ({ prompt: p }),         responseFn: (d: any) => d.analysis },
-  { key: "documentation",label: "Documentation Suite",  field: "documentation",   endpoint: "generate-documentation",   bodyFn: (p: string) => ({ prompt: p }),         responseFn: (d: any) => d.doc },
-  { key: "deployment",   label: "Deployment CI/CD",     field: "deployment_plan", endpoint: "generate-deployment-plan",  bodyFn: (p: string) => ({ prompt: p }),         responseFn: (d: any) => d.plan },
-];
-
-// ── Export Formats & Presets ─────────────────────────────────
 const EXPORT_TARGET_AIS = [
   { id: "devcanvas", name: "🚀 AI Project Package (.devcanvas)", desc: "Native portable DevCanvas spec bundle with complete metadata", icon: Zap },
   { id: "chatgpt",   name: "🤖 Export for ChatGPT",   desc: "Optimized system prompt & markdown specification for GPT-4o", icon: Bot },
@@ -210,16 +155,6 @@ const EXPORT_PRESETS = [
   { id: "security",   name: "Compliance & Security",    desc: "OWASP Top 10 analysis, threat matrix, and remediations" },
 ];
 
-const EXPORT_FORMATS = [
-  { id: "devcanvas", name: ".devcanvas Package", ext: ".devcanvas", mime: "application/json" },
-  { id: "markdown",  name: "Markdown (.md)",     ext: ".md",         mime: "text/markdown" },
-  { id: "json",      name: "Raw JSON (.json)",   ext: ".json",       mime: "application/json" },
-  { id: "yaml",      name: "YAML Spec (.yaml)",  ext: ".yaml",       mime: "text/yaml" },
-  { id: "openapi",   name: "OpenAPI 3.0 (.json)",ext: ".json",       mime: "application/json" },
-  { id: "sql",       name: "PostgreSQL DDL (.sql)",ext: ".sql",      mime: "text/plain" },
-  { id: "mermaid",   name: "Mermaid Diagram (.mmd)",ext: ".mmd",     mime: "text/plain" },
-];
-
 // ── Main Page Component ──────────────────────────────────────
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -236,9 +171,6 @@ export function ProjectDetailPage() {
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [renameValue, setRenameValue] = useState("");
   const [renameDescValue, setRenameDescValue] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
-
-  const validationResult = useMemo(() => analyzeProjectConsistency(project), [project]);
 
   // Keyboard shortcut Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -254,7 +186,7 @@ export function ProjectDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary-400" />
       </div>
     );
@@ -318,91 +250,46 @@ export function ProjectDetailPage() {
     { id: "validation", label: "Validation", icon: ShieldCheck },
     { id: "insights",   label: "Insights",   icon: TrendingUp },
     { id: "blueprint",  label: "Blueprint",  icon: Package },
-    { id: "graph",      label: "Knowledge Graph", icon: Network },
+    { id: "graph",      label: "Graph", icon: Network },
     { id: "artifacts",  label: "Artifacts",  icon: FileText },
     { id: "settings",   label: "Settings",   icon: Settings },
   ];
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-neutral-200">
-      {/* ── STICKY TOP ACTION BAR ──────────────────────────────── */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#09090B]/85 px-4 backdrop-blur-xl sm:px-8">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate("/app/projects")}
-            className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Projects</span>
-          </button>
-          <div className="h-4 w-px bg-white/10" />
-          <span className="font-heading text-sm font-semibold text-white tracking-tight truncate max-w-[180px] sm:max-w-xs">
-            {project.name}
-          </span>
-          <Badge variant={project.status === "active" ? "success" : "warning"} className="text-[10px]">
-            {project.status}
-          </Badge>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Ctrl+K Search Trigger */}
-          <button
-            onClick={() => setCommandPaletteOpen(true)}
-            className="hidden md:flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-neutral-400 hover:border-white/20 hover:text-white transition-all"
-          >
-            <Search className="h-3.5 w-3.5 text-neutral-500" />
-            <span>Search</span>
-            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-mono text-neutral-300">⌘K</kbd>
-          </button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShareModalOpen(true)}
-            className="flex items-center gap-1.5 text-xs"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Share</span>
-          </Button>
-
-          <Button
-            variant="gradient"
-            size="sm"
-            onClick={() => setExportModalOpen(true)}
-            className="flex items-center gap-1.5 text-xs"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export Spec</span>
-          </Button>
-
-          {/* Quick options */}
-          <button
-            onClick={() => {
-              setRenameValue(project.name);
-              setRenameDescValue(project.description ?? "");
-              setRenameModalOpen(true);
-            }}
-            title="Edit Project Name"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-neutral-400 hover:bg-white/10 hover:text-white transition-all"
-          >
-            <Edit3 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </header>
-
-      {/* ── MAIN CONTENT & STICKY CONTEXT PANEL LAYOUT ─────────── */}
-      <div className="flex w-full min-h-[calc(100vh-3.5rem)]">
-        {/* Main Workspace Column */}
-        <div className="flex-1 min-w-0 mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+    <div className="project-view min-h-full text-neutral-200">
+      <div className="pv-shell">
+        <header className="pv-head">
+          <div className="min-w-0">
+            <Link to="/app/projects" className="pv-back"><ArrowLeft /> Projects</Link>
+            <div className="pv-title">
+              <h1>{project.name}</h1>
+              <Badge variant={project.status === "active" ? "success" : "warning"}>{project.status}</Badge>
+              <button title="Edit project" aria-label="Edit project" onClick={() => {
+                setRenameValue(project.name);
+                setRenameDescValue(project.description ?? "");
+                setRenameModalOpen(true);
+              }}><Edit3 /></button>
+            </div>
+          </div>
+          <div className="pv-tools">
+            <button aria-label="Search project" title="Search project (Ctrl+K)" onClick={() => setCommandPaletteOpen(true)}><Search /></button>
+            <button onClick={() => setShareModalOpen(true)}><Share2 />Share</button>
+            <button onClick={() => setExportModalOpen(true)}><Download />Export</button>
+            <Link to={"/app/chat?projectId="+project.id}><MessageSquare />Ask AI</Link>
+            <a href={"/app/code/"+project.id}><Code2 />Code workspace</a>
+            <Link className="pv-action" to={"/app/projects/"+project.id+"/build"}><Sparkles />App builder</Link>
+          </div>
+        </header>
+        <div className="min-w-0">
           {/* Navigation Tabs */}
           <div className="border-b border-white/[0.08] mb-6 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             <nav className="flex gap-1 min-w-max">
               {tabs.map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setTab(t.id)}
+                  aria-current={tab===t.id ? "page" : undefined} onClick={() => setTab(t.id)}
                   className={cn(
-                    "relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors",
+                    "relative flex items-center gap-2 px-3 py-3 text-sm font-medium transition-colors",
                     tab === t.id ? "text-primary-400" : "text-neutral-400 hover:text-white"
                   )}
                 >
@@ -422,11 +309,10 @@ export function ProjectDetailPage() {
           {/* Tab Content */}
           {tab === "overview" && (
             <OverviewTab
+              key={project.id}
               project={project}
               projectId={project.id}
-              setTab={setTab}
               refetch={refetch}
-              onOpenExport={() => setExportModalOpen(true)}
               onDuplicate={handleDuplicateProject}
             />
           )}
@@ -440,7 +326,9 @@ export function ProjectDetailPage() {
               project={project}
               projectId={project.id}
               onDelete={async () => {
-                await deleteProject.mutateAsync(project.id);
+                if (!confirmProjectDeletion(project.name)) return;
+                try { await deleteProject.mutateAsync(project.id); }
+                catch { window.alert("Could not delete this project. Please retry."); return; }
                 navigate("/app/projects");
               }}
               deleting={deleteProject.isPending}
@@ -448,8 +336,6 @@ export function ProjectDetailPage() {
           )}
         </div>
 
-        {/* Sticky Right Context Panel */}
-        <ProjectContextPanel project={project} overallScore={validationResult.overallScore} />
       </div>
 
 
@@ -491,7 +377,7 @@ export function ProjectDetailPage() {
               <textarea
                 value={renameDescValue}
                 onChange={(e) => setRenameDescValue(e.target.value)}
-                rows={3}
+                rows={5}
                 className="w-full rounded-lg border border-white/10 bg-neutral-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
               />
             </div>
@@ -523,51 +409,42 @@ export function ProjectDetailPage() {
 function OverviewTab({
   project,
   projectId,
-  setTab,
   refetch,
-  onOpenExport,
   onDuplicate,
 }: {
   project: any;
   projectId: string;
-  setTab: (tab: Tab) => void;
   refetch: () => Promise<any>;
-  onOpenExport: () => void;
   onDuplicate: () => void;
 }) {
-  const { session } = useAuth();
-  const navigate = useNavigate();
+  const { jobs, current, command } = useGenerationJobs(projectId);
+  const { state } = useLocation();
 
-  const [projectDescription, setProjectDescription] = useState(project.description ?? "");
+
+  const [projectDescription, setProjectDescription] = useState(state?.initialPrompt ?? project.description ?? "");
   const [savingDescription, setSavingDescription] = useState(false);
-  const [generatingAll, setGeneratingAll] = useState(false);
-  const [generateStep, setGenerateStep] = useState("");
-  const [generateProgress, setGenerateProgress] = useState<Record<string, "pending"|"running"|"done"|"error">>({});
-  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [generateError, setGenerateError] = useState<string | null>(state?.jobError || null);
+  const running = current?.status === "running";
+  const stalled = running && Date.now() - Date.parse(current.updated_at) > 150000;
+  const generatingAll = running || command.isPending;
+  const generateStep = running ? GENERATE_STEPS[current.stage]?.label : "Starting generation...";
 
   // Derived scores & stats
-  const generatedCount = GENERATORS.filter((g) => g.dataKey && project[g.dataKey]).length;
+  const stages = GENERATE_STEPS.map(step => ({
+    label: step.label,
+    pct: project[step.field] ? 100 : 0,
+    status: project[step.field] ? "Saved" : "Pending",
+  }));
+  const generatedCount = stages.filter(stage => stage.pct === 100).length;
   const serviceCount   = project.architecture?.services?.length   ?? 0;
   const tableCount     = project.database_schema?.tables?.length  ?? 0;
   const endpointCount  = project.api_spec?.endpoints?.length      ?? 0;
 
-  const overallScore = useMemo(() => {
-    let score = 70;
-    if (project.architecture) score += 8;
-    if (project.database_schema) score += 7;
-    if (project.api_spec) score += 8;
-    if (project.security_report) score += 7;
-    return Math.min(98, score);
-  }, [project]);
-
-  // Detected Tech Stack derived from artifacts
-  const techStack = useMemo(() => {
-    const stack = ["React 18", "TypeScript", "TailwindCSS"];
-    if (project.database_schema) stack.push("PostgreSQL", "Prisma");
-    if (project.api_spec) stack.push("REST API", "OpenAPI 3.0", "JWT Auth");
-    if (project.architecture) stack.push("Docker", "Redis", "Nginx");
-    return stack;
-  }, [project]);
+  const completion = Math.round(100 * generatedCount / stages.length);
+  const services = project.architecture?.services;
+  const techStack = Array.isArray(services)
+    ? [...new Set<string>(services.flatMap(service => typeof service?.technology === "string" ? service.technology.split(",").map((v:string)=>v.trim()).filter(Boolean) : []))]
+    : [];
 
   async function handleSaveDescription() {
     setSavingDescription(true);
@@ -586,195 +463,83 @@ function OverviewTab({
     }
   }
 
+  const interview = useInterview();
   async function handleGenerateAll() {
-    const input = projectDescription.trim();
-    if (!input || generatingAll) return;
-
-    setGeneratingAll(true);
+    const reviewed = await interview.ask(projectDescription.trim(),"a complete engineering blueprint");
+    if (!reviewed) return;
+    setProjectDescription(reviewed);
+    const input = reviewed;
+    if (generatingAll || !input) return;
     setGenerateError(null);
-
-    const initialProgress: Record<string, "pending"|"running"|"done"|"error"> = {};
-    GENERATE_STEPS.forEach((s) => { initialProgress[s.key] = "pending"; });
-    setGenerateProgress(initialProgress);
-
-    try {
-      const token = session?.access_token;
-      if (!token) throw new Error("Not authenticated.");
-
-      setGenerateStep("Saving prompt…");
-      await supabase.from("projects").update({ description: input }).eq("id", projectId);
-
-      const updates: Record<string, any> = {};
-
-      for (const step of GENERATE_STEPS) {
-        setGenerateStep(step.label);
-        setGenerateProgress((prev) => ({ ...prev, [step.key]: "running" }));
-
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${step.endpoint}`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-              apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-            },
-            body: JSON.stringify(step.bodyFn(input)),
-          }
-        );
-
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || `Failed to generate ${step.label} (${res.status})`);
-        }
-
-        const data = await res.json();
-        const value = step.responseFn(data);
-        if (!value) throw new Error(`No data returned for ${step.label}.`);
-        updates[step.field] = value;
-
-        setGenerateProgress((prev) => ({ ...prev, [step.key]: "done" }));
-      }
-
-      setGenerateStep("Saving results…");
-      const { error: dbError } = await supabase.from("projects").update(updates).eq("id", projectId);
-      if (dbError) throw dbError;
-
-      await supabase.from("chat_messages").insert([{
-        project_id: projectId,
-        role: "system",
-        content: `All engineering artifacts generated for prompt: "${input}"`,
-      }]);
-
-      await refetch();
-    } catch (err: any) {
-      setGenerateError(err.message || "Failed to generate artifacts.");
-      setGenerateProgress((prev) => {
-        const next = { ...prev };
-        Object.keys(next).forEach((k) => { if (next[k] === "running") next[k] = "error"; });
-        return next;
-      });
-    } finally {
-      setGeneratingAll(false);
-      setGenerateStep("");
+    if (input.length < 10 || input.length > 50000) {
+      setGenerateError("Use 10 to 50,000 characters.");
+      return;
     }
+    if (generatedCount && !confirm("Regenerate all six artifacts? This replaces existing versions as each step completes.")) return;
+    if (input !== project.description) {
+      const { error } = await supabase.from("projects").update({ description: input }).eq("id", projectId).select("id").single();
+      if (error) return setGenerateError("Could not save the prompt.");
+    }
+    command.mutate({ action: "start", prompt: input });
   }
 
+  const [filter, setFilter] = useState("All");
+  const [edit, setEdit] = useState(!project.description || !!state?.jobError);
+  useEffect(() => { if (!edit) setProjectDescription(project.description ?? ""); }, [project.description, edit]);
+  const items = GENERATORS.filter(g => g.dataKey);
+  const next = items.find(g => !project[g.dataKey!]);
+  const visible = items.filter(g => filter === "All" || !!project[g.dataKey!] === (filter === "Saved"));
+
   return (
-    <div className="space-y-8">
-      {/* ── 1. HERO HEADER ────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-white/[0.01] p-6 sm:p-8 backdrop-blur-xl">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary-500/10 blur-3xl pointer-events-none" />
-        
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-3 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-heading text-2xl font-bold text-white sm:text-3xl tracking-tight">
-                {project.name}
-              </h1>
-              <Badge variant={project.status === "active" ? "success" : "warning"}>
-                {project.status}
-              </Badge>
-              <Badge variant="outline" className="text-xs border-indigo-500/30 bg-indigo-500/10 text-indigo-300">
-                Score: {overallScore}/100
-              </Badge>
-            </div>
-
-            <p className="text-sm text-neutral-300 leading-relaxed font-sans">
-              {project.description || "No project description provided. Define your application prompt below to generate full specifications."}
-            </p>
-
-            {/* Metadata Badges */}
-            <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs text-neutral-400 pt-1">
-              <span className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-neutral-500" />
-                Created {formatDate(project.created_at)}
-              </span>
-              <span>·</span>
-              <span className="flex items-center gap-1.5">
-                <RefreshCw className="h-3.5 w-3.5 text-neutral-500" />
-                Updated {formatDate(project.updated_at)}
-              </span>
-              <span>·</span>
-              <span className="flex items-center gap-1.5">
-                <Award className="h-3.5 w-3.5 text-neutral-500" />
-                Owner: <strong className="text-neutral-200">Lead Architect</strong>
-              </span>
-            </div>
-
-            {/* Tech Stack Pills */}
-            <div className="pt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] uppercase font-bold text-neutral-500 tracking-wider mr-1">Stack:</span>
-              {techStack.map((tech) => (
-                <span key={tech} className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[11px] text-neutral-300 font-medium">
-                  {tech}
-                </span>
-              ))}
-            </div>
+    <div className="pv-overview">
+      <div className="pv-main">
+        <section className="pv-progress">
+          <div className="pv-line"><span className="pv-label">Blueprint progress</span><span>{generatedCount} of {items.length} saved</span></div>
+          <div className="pv-meter" aria-label={completion+"% complete"} role="img">
+            {items.map(g => <i key={g.kind} className={project[g.dataKey!] ? "filled" : ""}/>)}
           </div>
-
-          {/* Hero Quick Action Buttons */}
-          <div className="flex flex-wrap gap-2 shrink-0">
-            <Button variant="outline" size="sm" onClick={onDuplicate} className="text-xs">
-              <Copy className="h-3.5 w-3.5" /> Duplicate
-            </Button>
-            <Button variant="gradient" size="sm" onClick={onOpenExport} className="text-xs">
-              <Download className="h-3.5 w-3.5" /> Export Specs
-            </Button>
+          <div className="pv-line">
+            <div>
+              <h2>{running ? (stalled ? "Generation interrupted" : generateStep) : next ? "Next up: "+next.title : "Your blueprint is ready for review"}</h2>
+              <p>{running ? "Review the current run in the project brief." : next ? next.description(project) : "Check how your six saved artifacts fit together."}</p>
+            </div>
+            {!running && (next ? <Link className="pv-action" to={next.href(projectId)}>Open generator <ArrowRight /></Link> :
+              <Link className="pv-action" to={"/app/projects/"+projectId+"/build"}>Build application <ArrowRight /></Link>)}
           </div>
-        </div>
+        </section>
+        <section className="pv-box">
+          <div className="pv-line pv-pad">
+            <h2>Project artifacts</h2>
+            <div className="pv-filter">{["All","Saved","Missing"].map(label=>
+              <button key={label} aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</button>)}</div>
+          </div>
+          {visible.map(g=>{
+            const saved = !!project[g.dataKey!];
+            const active = running && GENERATE_STEPS[current.stage]?.field === g.dataKey;
+            return <Link className="pv-row" key={g.kind} to={g.href(projectId)}>
+              <span className={cn("pv-icon",g.bgColor,g.color)}><g.icon /></span>
+              <div><strong>{g.title}</strong><p>{g.description(project)}</p></div>
+              <span className={saved ? "pv-saved" : "pv-missing"}>{active ? "In progress" : saved ? <><Check />Saved</> : "Create"}</span>
+              <ArrowRight />
+            </Link>
+          })}
+          {!visible.length && <p className="pv-pad">{filter==="Missing" ? "All six artifacts are saved." : "No saved artifacts yet."}</p>}
+        </section>
       </div>
-
-      {/* ── 2. CONTEXTUAL SUMMARY CARDS ───────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: "Artifacts", val: `${generatedCount} / 4`, sub: "+2 Generated Recently", icon: Boxes, color: "text-indigo-400", bg: "bg-indigo-500/10", action: () => setTab("artifacts") },
-          { label: "Services", val: `${serviceCount} Services`, sub: serviceCount > 0 ? "Microservices Architecture" : "Pending generation", icon: Server, color: "text-sky-400", bg: "bg-sky-500/10", href: `/app/architecture?projectId=${projectId}` },
-          { label: "Tables", val: `${tableCount} Tables`, sub: tableCount > 0 ? "Relational Schema Defined" : "Pending generation", icon: Database, color: "text-violet-400", bg: "bg-violet-500/10", href: `/app/database?projectId=${projectId}` },
-          { label: "Endpoints", val: `${endpointCount} Endpoints`, sub: endpointCount > 0 ? "REST + JWT Authorization" : "Pending generation", icon: Code2, color: "text-emerald-400", bg: "bg-emerald-500/10", href: `/app/api-generator?projectId=${projectId}` },
-        ].map((card, idx) => (
-          <motion.div
-            key={card.label}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.05 }}
-            onClick={() => card.action ? card.action() : card.href ? navigate(card.href) : null}
-            className="group relative cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-5 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.04]"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{card.label}</span>
-              <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", card.bg, card.color)}>
-                <card.icon className="h-4 w-4" />
-              </span>
-            </div>
-            <div className="mt-3">
-              <span className="font-heading text-2xl font-bold text-white block">{card.val}</span>
-              <span className="text-xs text-neutral-500 font-medium block mt-0.5">{card.sub}</span>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* ── 3. PROMPT GENERATOR RUNNER ────────────────────────── */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-left space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary-400" />
-            <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-white">
-              AI Engineering Blueprint Generator
-            </h3>
+      <div className="pv-side">
+        <section className="pv-box pv-pad">
+          {interview.modal}
+          <div className="pv-line"><h2>Project brief</h2>
+            <button className="pv-link" onClick={()=>{ if (!edit || projectDescription === (project.description ?? "") || confirm("Discard unsaved brief changes?")) setEdit(!edit); }}>{edit ? "Close" : "Edit brief"}</button>
           </div>
-          <Badge variant="outline" className="text-[10px] border-primary-500/30 text-primary-400">Automated Pipeline</Badge>
-        </div>
-
-        <p className="text-xs text-neutral-400 leading-relaxed">
-          Define your application requirements below. DevCanvas AI will sequentially generate your Architecture Diagram, PostgreSQL Schema, OpenAPI Endpoints, and Security Audit.
-        </p>
-
+          {!edit && <p className="pv-description">{project.description || "Add a brief to generate your blueprint."}</p>}
+          <div className="pv-meta">Updated {formatDate(project.updated_at)}</div>
+          {!edit && !running && <button className="pv-generate" onClick={()=>setEdit(true)}><Sparkles />{generatedCount ? "Review and regenerate" : "Generate all artifacts"}</button>}
+          {edit && <div className="space-y-3">
         <textarea
-          value={projectDescription}
+          aria-label="Project brief" disabled={generatingAll} value={projectDescription}
           onChange={(e) => setProjectDescription(e.target.value)}
-          rows={3}
+          rows={5}
           placeholder="A multi-tenant SaaS platform with billing, RBAC authorization, PostgreSQL database, and OpenAPI endpoints..."
           className="w-full rounded-xl border border-white/10 bg-neutral-950 px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none font-sans"
         />
@@ -784,15 +549,15 @@ function OverviewTab({
             variant="outline"
             size="sm"
             onClick={handleSaveDescription}
-            disabled={savingDescription || projectDescription === project.description}
+            disabled={generatingAll || savingDescription || projectDescription === project.description}
           >
-            {savingDescription ? "Saving…" : "Save Prompt"}
+            {savingDescription ? "Saving…" : "Save brief"}
           </Button>
           <Button
             variant="gradient"
             size="sm"
             onClick={handleGenerateAll}
-            disabled={generatingAll || !projectDescription.trim()}
+            disabled={generatingAll || jobs.isLoading || savingDescription || !projectDescription.trim()}
           >
             {generatingAll ? (
               <>
@@ -802,199 +567,53 @@ function OverviewTab({
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Generate All Artifacts
+                Generate all · Gemini + ML
               </>
             )}
           </Button>
         </div>
 
-        {generatingAll && Object.keys(generateProgress).length > 0 && (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {GENERATE_STEPS.map((step) => {
-              const status = generateProgress[step.key] ?? "pending";
-              return (
-                <div
-                  key={step.key}
-                  className={cn(
-                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors",
-                    status === "done"    && "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-                    status === "running" && "border-primary-500/40 bg-primary-500/10 text-primary-300",
-                    status === "error"   && "border-danger-500/30 bg-danger-500/10 text-danger-400",
-                    status === "pending" && "border-white/10 bg-neutral-950 text-neutral-500",
-                  )}
-                >
-                  {status === "done"    && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                  {status === "running" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />}
-                  {status === "error"   && <AlertCircle className="h-3.5 w-3.5 shrink-0" />}
-                  {status === "pending" && <Clock className="h-3.5 w-3.5 shrink-0" />}
-                  <span className="truncate">{step.label}</span>
-                </div>
-              );
-            })}
+          </div>}
+        <ReviseDesign project={project} brief={projectDescription} disabled={generatingAll || savingDescription} onSaved={text=>{setProjectDescription(text);setEdit(false);}}/>
+        {current && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-neutral-300">
+            <span role="status">{current.stage}/6 saved / {stalled ? "Interrupted" : current.status}</span>
+            {running && <button disabled={command.isPending} onClick={() => command.mutate({ action: "cancel" })}>Cancel</button>}
+            {(stalled || ["failed", "cancelled"].includes(current.status)) && (
+              <button disabled={command.isPending} className="text-emerald-300" onClick={() => command.mutate({ action: "retry" })}>Resume from {GENERATE_STEPS[current.stage]?.label}</button>
+            )}
+            <details className="w-full">
+              <summary className="cursor-pointer">Recent generation history</summary>
+              {jobs.data?.map(job => <p key={job.id}>{new Date(job.created_at).toLocaleString()} / {job.status} / {job.stage} of 6 saved / {job.attempts} attempts</p>)}
+            </details>
           </div>
         )}
-
-        {generateError && (
+        {jobs.isError && <button onClick={() => void jobs.refetch()}>Retry loading job history</button>}
+        {(generateError || command.error || current?.error) && (
           <p className="text-xs text-danger-400 flex items-center gap-1.5 pt-1">
             <AlertCircle className="h-3.5 w-3.5" />
-            {generateError}
+            {generateError || command.error?.message || current?.error}
           </p>
         )}
-      </div>
-
-      {/* ── 4. AI ENGINEERING SCORE & RECOMMENDATIONS GRID ────── */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Engineering Score Breakdown */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-left space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">
-              AI Engineering Score
-            </h3>
-            <span className="font-heading text-xl font-bold text-emerald-400">{overallScore}%</span>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              { label: "System Architecture", pct: project.architecture ? 92 : 40, status: project.architecture ? "Clean" : "Pending" },
-              { label: "Database Normalization", pct: project.database_schema ? 88 : 30, status: project.database_schema ? "Ready" : "Pending" },
-              { label: "API Specification", pct: project.api_spec ? 94 : 35, status: project.api_spec ? "OpenAPI 3.0" : "Pending" },
-              { label: "Security & OWASP Audit", pct: project.security_report ? 86 : 50, status: project.security_report ? "Audited" : "Pending" },
-              { label: "Documentation Index", pct: 90, status: "Ready" },
-              { label: "Deployment & CI/CD", pct: 84, status: "Configured" },
-            ].map((item) => (
-              <div key={item.label} className="space-y-1">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="text-neutral-300">{item.label}</span>
-                  <span className="text-neutral-400 font-mono">{item.pct}% ({item.status})</span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-[width] duration-700",
-                      item.pct >= 85 ? "bg-emerald-500" : item.pct >= 60 ? "bg-amber-500" : "bg-neutral-600"
-                    )}
-                    style={{ width: `${item.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Practical AI Recommendations */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-left space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">
-              AI Recommendations
-            </h3>
-            <Badge variant="outline" className="text-[10px]">Actionable</Badge>
-          </div>
-
-          <div className="space-y-2.5">
-            {[
-              { title: "Strengthen API Authentication", desc: "Add JWT bearer validation & rate limiting to /api/v1/auth endpoints.", type: "Security", href: `/app/security?projectId=${projectId}` },
-              { title: "Optimize DB Composite Indexes", desc: "Create index on users(email, status) to speed up authentication queries.", type: "Database", href: `/app/database?projectId=${projectId}` },
-              { title: "Generate GitHub Actions CI/CD", desc: "Export Docker Compose & Kubernetes deployment descriptors.", type: "Deploy", href: `/app/deployment?projectId=${projectId}` },
-              { title: "Connect GitHub Repository", desc: "Analyze live source code tree and map circular dependency loops.", type: "Repo", href: `/app/repo?projectId=${projectId}` },
-            ].map((rec, i) => (
-              <div key={i} className="flex items-start justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-3 transition-colors hover:border-white/15">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white truncate">{rec.title}</span>
-                    <Badge variant="outline" className="text-[8px] uppercase">{rec.type}</Badge>
-                  </div>
-                  <p className="text-[11px] text-neutral-400 truncate">{rec.desc}</p>
-                </div>
-                <button
-                  onClick={() => navigate(rec.href)}
-                  className="flex shrink-0 items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-semibold text-primary-300 hover:bg-white/10 transition-all"
-                >
-                  Apply <ArrowRight className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 5. RECENT ARTIFACTS REGISTRY ───────────────────────── */}
-      <div className="space-y-4 text-left">
-        <div className="flex items-center justify-between">
-          <h3 className="font-heading text-sm font-bold uppercase tracking-wider text-white">
-            Engineering Artifacts Registry
-          </h3>
-          <button onClick={() => setTab("artifacts")} className="text-xs text-primary-400 hover:text-primary-300 flex items-center gap-1 font-semibold">
-            View All <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {GENERATORS.map((gen) => {
-            const hasData = gen.dataKey ? !!project[gen.dataKey] : false;
-            return (
-              <div
-                key={gen.kind}
-                className="group rounded-xl border border-white/10 bg-white/[0.02] p-5 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.04] space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg", gen.bgColor, gen.color)}>
-                    <gen.icon className="h-4.5 w-4.5" />
-                  </span>
-                  <Badge variant={hasData ? "success" : "outline"} className="text-[10px]">
-                    {hasData ? "Generated" : "Pending"}
-                  </Badge>
-                </div>
-
-                <div>
-                  <h4 className="font-heading text-sm font-bold text-white">{gen.title}</h4>
-                  <p className="text-xs text-neutral-400 mt-0.5 leading-relaxed">{gen.description(project)}</p>
-                </div>
-
-                <div className="pt-2 flex items-center gap-2">
-                  <Button
-                    variant={hasData ? "outline" : "ghost"}
-                    size="sm"
-                    className="w-full text-xs"
-                    onClick={() => navigate(gen.href(projectId))}
-                  >
-                    {hasData ? "View Artifact" : "Open Tool"}
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── 6. RECENT ACTIVITY TIMELINE ────────────────────────── */}
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-left space-y-4">
-        <h3 className="font-heading text-xs font-bold uppercase tracking-wider text-neutral-300">
-          Recent Activity Timeline
-        </h3>
-
-        <div className="space-y-3">
-          {[
-            { action: "Generated System Architecture Blueprint", time: "2 hours ago", icon: Boxes, color: "text-indigo-400" },
-            { action: "Generated PostgreSQL Database Schema", time: "3 hours ago", icon: Database, color: "text-violet-400" },
-            { action: "Generated REST API OpenAPI Specification", time: "4 hours ago", icon: Code2, color: "text-sky-400" },
-            { action: "Executed Security & OWASP Audit", time: "5 hours ago", icon: ShieldCheck, color: "text-emerald-400" },
-            { action: "Updated Project Description Prompt", time: "1 day ago", icon: Edit3, color: "text-amber-400" },
-          ].map((item, idx) => (
-            <div key={idx} className="flex items-center gap-3 text-xs border-b border-white/[0.04] pb-2.5 last:border-0 last:pb-0">
-              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.04]", item.color)}>
-                <item.icon className="h-3.5 w-3.5" />
-              </span>
-              <span className="font-medium text-neutral-200 flex-1">{item.action}</span>
-              <span className="text-neutral-500 font-mono text-[11px]">{item.time}</span>
-            </div>
-          ))}
-        </div>
+        </section>
+        <section className="pv-box pv-pad">
+          <h2>System at a glance</h2>
+          {[[Server,"Services",serviceCount,"architecture"],[Database,"Tables",tableCount,"database"],[Code2,"Endpoints",endpointCount,"api-generator"]].map(([Icon,label,count,path]:any)=>
+            <Link className="pv-stat" key={label} to={"/app/"+path+"?projectId="+projectId}><Icon />{label}<strong>{count}</strong><ArrowRight /></Link>)}
+          {techStack.length>0 && <details><summary>Technology stack ({techStack.length})</summary>
+            <div className="pv-stack">{techStack.map(t=><span key={t}>{t}</span>)}</div></details>}
+        </section>
+        <section className="pv-box pv-pad">
+          <h2>Project tools</h2>
+          <a className="pv-stat" href={"/app/code/"+projectId+"?tab=Readiness"}><CheckCircle2 />Release checks <ArrowRight /></a>
+          <Link className="pv-stat" to={"/app/repo?projectId="+projectId}><GitBranch />Analyze repository <ArrowRight /></Link>
+          <button className="pv-stat" onClick={onDuplicate}><Copy />Duplicate project <ArrowRight /></button>
+        </section>
       </div>
     </div>
   );
 }
 
-// ── ARTIFACTS TAB ────────────────────────────────────────────
 function ArtifactsTab({ project, projectId }: { project: any; projectId: string }) {
   const navigate = useNavigate();
   return (
@@ -1069,7 +688,7 @@ function SettingsTab({
           </div>
           <div className="flex justify-between py-1 border-b border-white/5">
             <span>Created Date</span>
-            <span className="text-neutral-200">{formatDate(project.created_at)}</span>
+            <span className="text-neutral-200">{project.created_at && Number.isFinite(Date.parse(project.created_at)) ? formatDate(project.created_at) : "Unavailable"}</span>
           </div>
           <div className="flex justify-between py-1">
             <span>Visibility</span>
@@ -1099,7 +718,7 @@ function SettingsTab({
 
 // ── GLOBAL EXPORT CENTER MODAL ───────────────────────────────
 function ExportModal({ project, open, onClose }: { project: any; open: boolean; onClose: () => void }) {
-  const [selectedFormat, setSelectedFormat] = useState("devcanvas");
+  const selectedFormat = "devcanvas";
   const [selectedPreset, setSelectedPreset] = useState("full");
   const [selectedTargetAI, setSelectedTargetAI] = useState("devcanvas");
 
@@ -1111,40 +730,19 @@ function ExportModal({ project, open, onClose }: { project: any; open: boolean; 
 
   // Helper download blob builder
   const handleDownload = () => {
-    let content = "";
-    let filename = `${project.name.toLowerCase().replace(/\s+/g, "-")}-spec`;
-    let mime = "text/plain";
-
-    if (selectedFormat === "devcanvas" || selectedTargetAI === "devcanvas") {
-      filename += ".devcanvas";
-      mime = "application/json";
-      content = JSON.stringify({
-        devcanvasVersion: "1.0",
-        projectName: project.name,
-        description: project.description,
-        createdAt: project.created_at,
-        architecture: includeArch ? project.architecture : null,
-        databaseSchema: includeDB ? project.database_schema : null,
-        apiSpec: includeAPI ? project.api_spec : null,
-        securityReport: includeSecurity ? project.security_report : null,
-        targetAI: selectedTargetAI,
-      }, null, 2);
-    } else if (selectedFormat === "markdown") {
-      filename += ".md";
-      mime = "text/markdown";
-      content = `# DevCanvas AI Engineering Blueprint: ${project.name}\n\n` +
-        `## Description\n${project.description ?? "N/A"}\n\n` +
-        `## Architecture\n${JSON.stringify(project.architecture ?? {}, null, 2)}\n\n` +
-        `## Database Schema\n${JSON.stringify(project.database_schema ?? {}, null, 2)}\n\n` +
-        `## API Spec\n${JSON.stringify(project.api_spec ?? {}, null, 2)}\n\n` +
-        `## Security Report\n${JSON.stringify(project.security_report ?? {}, null, 2)}`;
-    } else {
-      filename += ".json";
-      mime = "application/json";
-      content = JSON.stringify(project, null, 2);
-    }
-
-    const blob = new Blob([content], { type: mime });
+    const filename = project.name.toLowerCase().replace(/\s+/g, "-") + "-spec.devcanvas";
+    const content = JSON.stringify({
+      devcanvasVersion: "1.0",
+      projectName: project.name,
+      description: project.description,
+      createdAt: project.created_at,
+      architecture: includeArch ? project.architecture : null,
+      databaseSchema: includeDB ? project.database_schema : null,
+      apiSpec: includeAPI ? project.api_spec : null,
+      securityReport: includeSecurity ? project.security_report : null,
+      targetAI: selectedTargetAI,
+    }, null, 2);
+    const blob = new Blob([content], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -1227,7 +825,7 @@ function ExportModal({ project, open, onClose }: { project: any; open: boolean; 
                   { label: "Database Schema", val: includeDB, set: setIncludeDB },
                   { label: "API Specification", val: includeAPI, set: setIncludeAPI },
                   { label: "Security & OWASP Audit", val: includeSecurity, set: setIncludeSecurity },
-                  { label: "AI Recommendations", val: includeRecommendations, set: setIncludeRecommendations },
+                  { label: "Suggested next steps", val: includeRecommendations, set: setIncludeRecommendations },
                 ].map((item) => (
                   <label key={item.label} className="flex items-center gap-2 cursor-pointer text-neutral-300">
                     <input

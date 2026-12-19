@@ -1,3 +1,4 @@
+import { observeVisibility } from "@/lib/observe-visibility"
 import * as React from "react"
 import { cn } from "@utils/index"
 
@@ -289,7 +290,8 @@ export function AIOrb({
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
         const log = gl.getShaderInfoLog(shader)
         gl.deleteShader(shader)
-        throw new Error(log ?? "shader compile error")
+        console.warn(log ?? "Orb shader unavailable")
+        return null
       }
       return shader
     }
@@ -297,9 +299,21 @@ export function AIOrb({
     const program = gl.createProgram()!
     const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER)
     const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADERS[variant])
+    if (!vs || !fs) {
+      gl.deleteShader(vs)
+      gl.deleteShader(fs)
+      gl.deleteProgram(program)
+      return
+    }
     gl.attachShader(program, vs)
     gl.attachShader(program, fs)
     gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteShader(vs)
+      gl.deleteShader(fs)
+      gl.deleteProgram(program)
+      return
+    }
     gl.useProgram(program)
 
     const buffer = gl.createBuffer()
@@ -332,9 +346,18 @@ export function AIOrb({
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       raf = requestAnimationFrame(frame)
     }
-    frame()
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const stopObserving = observeVisibility(canvas, visible => {
+      if (!visible) {
+        cancelAnimationFrame(raf)
+        return
+      }
+      frame()
+      if (motion.matches) cancelAnimationFrame(raf)
+    })
 
     return () => {
+      stopObserving()
       cancelAnimationFrame(raf)
       gl.deleteProgram(program)
       gl.deleteShader(vs)

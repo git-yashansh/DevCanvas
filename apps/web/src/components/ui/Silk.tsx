@@ -1,7 +1,6 @@
-/* eslint-disable react/no-unknown-property */
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { forwardRef, useRef, useMemo, useLayoutEffect, useEffect } from 'react';
-import { Color, Mesh } from 'three';
+import { useEffect, useRef } from "react";
+import { Mesh, Program, Renderer, Triangle } from "ogl";
+import { observeVisibility } from "@/lib/observe-visibility";
 
 const hexToNormalizedRGB = (hex: string): [number, number, number] => {
   hex = hex.replace('#', '');
@@ -14,18 +13,19 @@ const hexToNormalizedRGB = (hex: string): [number, number, number] => {
 
 const vertexShader = `
 varying vec2 vUv;
-varying vec3 vPosition;
+attribute vec2 position;
+attribute vec2 uv;
 
 void main() {
-  vPosition = position;
   vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = vec4(position, 0.0, 1.0);
 }
 `;
 
 const fragmentShader = `
+precision highp float;
 varying vec2 vUv;
-varying vec3 vPosition;
+
 
 uniform float uTime;
 uniform vec3  uColor;
@@ -69,34 +69,6 @@ void main() {
 }
 `;
 
-interface SilkPlaneProps {
-  uniforms: any;
-}
-
-const SilkPlane = forwardRef<Mesh, SilkPlaneProps>(function SilkPlane({ uniforms }, ref) {
-  const { viewport } = useThree();
-
-  useLayoutEffect(() => {
-    if (ref && 'current' in ref && ref.current) {
-      ref.current.scale.set(viewport.width, viewport.height, 1);
-    }
-  }, [ref, viewport]);
-
-  useFrame((_, delta) => {
-    if (uniforms && uniforms.uTime) {
-      uniforms.uTime.value += 0.1 * delta;
-    }
-  });
-
-  return (
-    <mesh ref={ref}>
-      <planeGeometry args={[1, 1, 1, 1]} />
-      <shaderMaterial uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader} />
-    </mesh>
-  );
-});
-SilkPlane.displayName = 'SilkPlane';
-
 interface SilkProps {
   speed?: number;
   scale?: number;
@@ -106,34 +78,78 @@ interface SilkProps {
 }
 
 const Silk = ({ speed = 5, scale = 1, color = '#7B7481', noiseIntensity = 1.5, rotation = 0 }: SilkProps) => {
-  const meshRef = useRef<Mesh>(null);
-
-  const uniforms = useMemo(
-    () => ({
-      uSpeed: { value: speed },
-      uScale: { value: scale },
-      uNoiseIntensity: { value: noiseIntensity },
-      uColor: { value: new Color(...hexToNormalizedRGB(color)) },
-      uRotation: { value: rotation },
-      uTime: { value: 0 }
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    uniforms.uSpeed.value = speed;
-    uniforms.uScale.value = scale;
-    uniforms.uNoiseIntensity.value = noiseIntensity;
-    uniforms.uColor.value.setRGB(...hexToNormalizedRGB(color));
-    uniforms.uRotation.value = rotation;
-  }, [speed, scale, noiseIntensity, color, rotation, uniforms]);
+    const container = host.current;
+    if (!container) return;
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({ dpr: 1, antialias: false, depth: false });
+    } catch {
+      // The background colour remains visible on browsers without WebGL.
+      return;
+    }
+    const gl = renderer.gl;
+    const program = new Program(gl, {
+      vertex: vertexShader,
+      fragment: fragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uSpeed: { value: speed },
+        uScale: { value: scale },
+        uColor: { value: hexToNormalizedRGB(color) },
+        uNoiseIntensity: { value: noiseIntensity },
+        uRotation: { value: rotation },
+      },
+    });
+    const geometry = new Triangle(gl);
+    const mesh = new Mesh(gl, { geometry, program });
+    container.appendChild(gl.canvas);
 
-  return (
-    <Canvas dpr={[1, 2]} frameloop="always">
-      <SilkPlane ref={meshRef} uniforms={uniforms} />
-    </Canvas>
-  );
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const start = performance.now();
+    let visible = false;
+    let frame = 0;
+    let last = -Infinity;
+    const draw = (now: number) => {
+      // The fabric moves slowly. Keep GPU time available for the form.
+      if (now - last >= 1000 / 30 - 1) {
+        program.uniforms.uTime.value = (now - start) / 10000;
+        renderer.render({ scene: mesh });
+        last = now;
+      }
+      if (!motion.matches) frame = requestAnimationFrame(draw);
+    };
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      last = -Infinity;
+      if (visible) frame = requestAnimationFrame(draw);
+    };
+    const resize = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      renderer.setSize(width, height);
+      refresh();
+    });
+    resize.observe(container);
+    motion.addEventListener("change", refresh);
+    const stop = observeVisibility(container, inView => {
+      visible = inView;
+      refresh();
+    });
+    return () => {
+      stop();
+      motion.removeEventListener("change", refresh);
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      gl.canvas.remove();
+      geometry.remove();
+      program.remove();
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    };
+  }, [speed, scale, color, noiseIntensity, rotation]);
+
+  return <div ref={host} aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ backgroundColor: color }} />;
 };
 
 export default Silk;

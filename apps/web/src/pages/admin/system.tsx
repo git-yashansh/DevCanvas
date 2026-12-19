@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Server, Activity, Database, Cpu, RefreshCw, AlertCircle, CheckCircle, Search, Download, Loader2 } from "lucide-react";
+import { Server, Activity, Database, Cpu, RefreshCw, Search, Download, Loader2 } from "lucide-react";
 import { Badge } from "@ui/index";
 import { cn } from "@utils/index";
 import { useAdminSystemLogs, useAdminSystemStatuses } from "@/services/admin/hooks";
@@ -8,8 +8,8 @@ export function AdminSystemMonitoringPage() {
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("all");
 
-  const { data: logs = [], isLoading: loading, refetch: refetchLogs } = useAdminSystemLogs();
-  const { data: systems = [], refetch: refetchStatuses } = useAdminSystemStatuses();
+  const { data: logs = [], isError: logsFailed, isLoading: loading, refetch: refetchLogs } = useAdminSystemLogs();
+  const { data: systems = [], isError: statusFailed, isLoading: loadingSystems, refetch: refetchStatuses } = useAdminSystemStatuses();
 
   const handleRefresh = () => {
     refetchLogs();
@@ -21,8 +21,8 @@ export function AdminSystemMonitoringPage() {
     const rows = logs
       .map(
         (l) =>
-          `"${l.id}","${l.created_at}","${l.service}","${l.level}","${l.status}","${l.cpu_usage || 0}","${
-            l.memory_usage || 0
+          `"${l.id}","${l.created_at}","${l.service}","${l.level}","${l.status}","${l.cpu_usage ?? ""}","${
+            l.memory_usage ?? ""
           }","${(l.message || "").replace(/"/g, '""')}"`
       )
       .join("\n");
@@ -42,6 +42,8 @@ export function AdminSystemMonitoringPage() {
     const matchesLevel = levelFilter === "all" || l.level === levelFilter;
     return matchesSearch && matchesLevel;
   });
+
+  if (logsFailed || statusFailed) return <p role="alert" className="p-6">System reports unavailable. <button onClick={handleRefresh}>Retry</button></p>;
 
   const getSystemIcon = (name: string) => {
     if (name.includes("Gateway") || name.includes("API")) return Server;
@@ -82,21 +84,22 @@ export function AdminSystemMonitoringPage() {
 
       {/* Systems status grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {!loadingSystems && systems.length === 0 && <p>No service reports recorded.</p>}
         {systems.map((sys, idx) => {
           const SysIcon = getSystemIcon(sys.name);
           return (
             <div key={idx} className="bg-gradient-to-b from-[#0a142c]/40 via-[#121319] to-[#121319] border border-blue-900/25 rounded-xl p-4 space-y-4">
               <div className="flex items-center justify-between border-b border-white/[0.03] pb-2">
                 <SysIcon className="h-4 w-4 text-orange-400 shrink-0" />
-                <Badge variant="outline" className="text-[10px] uppercase font-bold bg-emerald-500/10 border-emerald-500/20 text-emerald-400 flex items-center gap-1">
-                  <CheckCircle className="h-3.5 w-3.5" />
+                <Badge variant="outline" className="text-[10px] uppercase font-bold text-neutral-300 flex items-center gap-1">
+                  
                   {sys.status}
                 </Badge>
               </div>
             <div className="space-y-1">
               <p className="font-semibold text-white text-[13px]">{sys.name}</p>
               <p className="text-[11px] text-neutral-400">{sys.check}</p>
-              <p className="font-mono text-[10px] text-neutral-500 mt-2.5">Latency: {sys.speed}</p>
+              <p className="font-mono text-[10px] text-neutral-500 mt-2.5">Last report: {sys.speed}</p>
             </div>
           </div>
           );
@@ -177,8 +180,8 @@ export function AdminSystemMonitoringPage() {
                     </td>
                     <td className="p-4 font-mono font-semibold text-orange-400">{log.service}</td>
                     <td className="p-4 font-mono text-neutral-300">{log.status}</td>
-                    <td className="p-4 font-mono text-neutral-400">{log.cpu_usage ? `${log.cpu_usage}%` : "—"}</td>
-                    <td className="p-4 font-mono text-neutral-400">{log.memory_usage ? `${log.memory_usage}%` : "—"}</td>
+                    <td className="p-4 font-mono text-neutral-400">{log.cpu_usage != null ? `${log.cpu_usage}%` : "—"}</td>
+                    <td className="p-4 font-mono text-neutral-400">{log.memory_usage != null ? `${log.memory_usage}%` : "—"}</td>
                     <td className="p-4 pr-6 text-neutral-300 max-w-md truncate">{log.message}</td>
                   </tr>
                 ))}

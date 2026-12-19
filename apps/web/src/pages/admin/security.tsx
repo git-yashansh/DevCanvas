@@ -1,29 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Lock,
-  Unlock,
-  Eye,
-  RefreshCw,
-  Server,
-  AlertTriangle,
-  Loader2,
-  Users,
-  Clock,
-  Globe,
-  Compass,
-  Monitor,
-  Download,
-  Plus,
-  Trash2,
-  Shield,
-  Search,
-  UserX,
-  X,
-  Flame,
-  CheckCircle,
-} from "lucide-react";
+import { ShieldCheck, RefreshCw, AlertTriangle, Loader2, Download, Search, Flame } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import { supabase } from "@/lib/supabase";
 import {
@@ -45,44 +21,6 @@ import {
 } from "@/services/admin/hooks";
 
 type TabType = "dashboard" | "sessions" | "history" | "firewall" | "lockouts" | "roles";
-
-// Segmented Shares Bar Component
-function SegmentedBar({ data, nameKey, valKey }: { data: any[]; nameKey: string; valKey: string }) {
-  const total = data.reduce((acc, d) => acc + d[valKey], 0) || 1;
-  const COLORS = ["bg-rose-500", "bg-amber-500", "bg-indigo-500", "bg-emerald-500", "bg-cyan-500"];
-
-  return (
-    <div className="space-y-4">
-      <div className="w-full h-3 rounded-full bg-neutral-900 flex overflow-hidden">
-        {data.map((d, idx) => {
-          const width = (d[valKey] / total) * 100;
-          if (width === 0) return null;
-          return (
-            <div
-              key={idx}
-              className={COLORS[idx % COLORS.length]}
-              style={{ width: `${width}%` }}
-              title={`${d[nameKey]}: ${d[valKey]}`}
-            />
-          );
-        })}
-      </div>
-      <div className="grid grid-cols-2 gap-3 text-xs">
-        {data.map((d, idx) => {
-          const share = Math.round((d[valKey] / total) * 100);
-          const colorBg = COLORS[idx % COLORS.length];
-          return (
-            <div key={idx} className="flex items-center gap-2">
-              <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${colorBg}`} />
-              <span className="text-neutral-400 capitalize truncate">{d[nameKey]}</span>
-              <span className="font-mono text-neutral-500 ml-auto">{d[valKey]} ({share}%)</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 // Custom Failed Attempts Bar Chart
 function FailedAttemptsChart({ attempts }: { attempts: any[] }) {
@@ -298,6 +236,8 @@ export function AdminSecurityPage() {
   }
 
   // Segment allocations for dashboard metrics
+  if (loadIps || loadAlerts || loadSessions || loadLogins || loadFailed || loadLocks || loadRoles || loadUsers) return <p role="status" className="p-6">Loading security records...</p>;
+
   const activeSessionsCount = sessions.filter(s => s.status === "active").length;
   const adminSessionsCount = sessions.filter(s => {
     const prof = users.find(u => u.id === s.user_id);
@@ -339,9 +279,9 @@ export function AdminSecurityPage() {
       {/* Overview stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: "Active online Sessions", val: activeSessionsCount.toString(), change: `${adminSessionsCount} administrators online`, color: "text-emerald-400" },
-          { label: "Blocked IP Rules", val: blockedIps.length.toString(), change: "Firewall enabled", color: "text-rose-400" },
-          { label: "Failed attempts (24h)", val: failedattemptsToday.toString(), change: "Suspicious brute attempts", color: "text-amber-400" },
+          { label: "Active session records", val: activeSessionsCount.toString(), change: `${adminSessionsCount} active admin sessions`, color: "text-emerald-400" },
+          { label: "Blocked IP Rules", val: blockedIps.length.toString(), change: "Recorded block rules", color: "text-rose-400" },
+          { label: "Failed attempts (24h)", val: failedattemptsToday.toString(), change: "Recorded failed sign-ins", color: "text-amber-400" },
           { label: "Locked Accounts", val: lockoutsCount.toString(), change: "Brute protections", color: "text-indigo-400" },
         ].map((item, idx) => (
           <div key={idx} className="bg-gradient-to-b from-[#0a142c]/40 via-[#121319] to-[#121319] border border-blue-900/25 rounded-xl p-4 flex flex-col justify-between">

@@ -1,30 +1,8 @@
 import { useCallback } from "react";
-import { NavLink, useLocation, Link } from "react-router-dom";
-import {
-  Home,
-  LayoutDashboard,
-  FolderKanban,
-  MessageSquare,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  GitBranch,
-  FileText,
-  MoreHorizontal,
-  Settings,
-  LifeBuoy,
-  Menu,
-  Zap,
-  Plus,
-  ArrowUpRight,
-  User,
-  Server,
-  type LucideIcon,
-} from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Home, LayoutDashboard, FolderKanban, MessageSquare, Boxes, Database, Code2, ShieldCheck, GitBranch, FileText, MoreHorizontal, Settings, LifeBuoy, Menu, Zap, Server, type LucideIcon } from "lucide-react";
 import { useUIStore } from "@/lib/ui-store";
-import { useProjects } from "@/lib/queries/projects";
-import { useAuth } from "@/lib/auth-context";
+import { useBuilderUsage } from "@/features/builder/usage";
 import { cn } from "@utils/index";
 
 // ── Nav Data Definitions ─────────────────────────────────────
@@ -40,6 +18,8 @@ interface NavItem {
 const mainNav: NavItem[] = [
   { id: "home", label: "Home", short: "Home", href: "/app", icon: Home },
   { id: "workspace", label: "Workspace", short: "Workspace", href: "/app/workspace", icon: LayoutDashboard },
+  { id: "projects", label: "Projects", short: "Projects", href: "/app/projects", icon: FolderKanban },
+  { id: "code", label: "Code workspace", short: "Code", href: "/app/code", icon: Code2 },
   { id: "chat", label: "AI Chat", short: "AI Chat", href: "/app/chat", icon: MessageSquare },
 ];
 
@@ -61,6 +41,7 @@ const expandedToolsNav: NavItem[] = [
   { id: "repo", label: "Repo Analyzer", short: "Repo", href: "/app/repo", icon: GitBranch },
   { id: "documentation", label: "Docs", short: "Docs", href: "/app/documentation", icon: FileText },
   { id: "ui-generator", label: "UI Generator", short: "UI Gen", href: "/app/ui-generator", icon: LayoutDashboard },
+  { id: "tests", label: "Test & Verify", short: "Tests", href: "/app/tests", icon: Code2 },
   { id: "docker-architect", label: "Docker Architect", short: "Docker", href: "/app/deployment", icon: Server },
   { id: "cicd-actions", label: "CI/CD Actions", short: "CI/CD", href: "/app/deployment", icon: Zap },
 ];
@@ -70,28 +51,6 @@ const bottomNav: NavItem[] = [
   { id: "settings", label: "Settings", short: "Settings", href: "/app/settings", icon: Settings },
 ];
 
-const MAX_PROJECTS = 5;
-
-// ── Tooltip Component for Collapsed View ───────────────────────
-function Tooltip({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="relative group/tip w-full flex justify-center">
-      {children}
-      <div
-        className={cn(
-          "pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50",
-          "whitespace-nowrap rounded-lg border border-neutral-800 bg-[#121216] px-2.5 py-1.5",
-          "text-[13px] font-heading font-semibold text-white shadow-2xl",
-          "opacity-0 scale-95 translate-x-1 group-hover/tip:opacity-100 group-hover/tip:scale-100 group-hover/tip:translate-x-0",
-          "transition-all duration-150 ease-out"
-        )}
-      >
-        {label}
-        <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-[#121216]" />
-      </div>
-    </div>
-  );
-}
 
 // ── Nav Item Component (Rich, Full Text & Icon Proportioning) ───
 function NavItemRow({
@@ -121,6 +80,7 @@ function NavItemRow({
       onClick={handleClick}
       data-tour={item.id}
       end={item.href === "/app" || item.href === "/app/workspace"}
+      title={collapsed ? item.label : undefined}
       aria-label={item.label}
       className={cn(
         "group relative flex items-center transition-all duration-300 outline-none select-none rounded-xl",
@@ -162,17 +122,15 @@ function NavItemRow({
     </NavLink>
   );
 
-  return collapsed ? <Tooltip label={item.label}>{inner}</Tooltip> : inner;
+  return inner;
 }
 
 // ── Main Sidebar Component ────────────────────────────────────
 export function Sidebar() {
   const { sidebarCollapsed, toggleSidebar } = useUIStore();
   const location = useLocation();
-  const { data: projects } = useProjects();
-
-  const projectCount = projects?.length ?? 0;
-  const usagePct = Math.min(100, (projectCount / MAX_PROJECTS) * 100);
+  const {data:usage}=useBuilderUsage();
+  const usagePct=usage?.limit ? Math.min(100,usage.used/usage.limit*100):0;
 
   const isActive = useCallback(
     (item: NavItem) =>
@@ -189,7 +147,7 @@ export function Sidebar() {
         borderRight: "1px solid rgba(255, 255, 255, 0.06)",
         boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.02), 4px 0 24px rgba(0, 0, 0, 0.3)",
       }}
-      className="relative z-30 hidden shrink-0 transition-[width] duration-300 ease-in-out md:flex md:flex-col text-neutral-200 h-screen select-none overflow-hidden"
+      className="relative z-30 hidden shrink-0 transition-[width] duration-300 ease-in-out md:flex md:flex-col text-neutral-200 h-full select-none overflow-hidden"
     >
       {/* ── 1. Top Header Row ── */}
       <div
@@ -214,11 +172,8 @@ export function Sidebar() {
       </div>
 
       {/* ── 2. Navigation Rail (Full Rich Text Filling) ── */}
-      <nav className={cn(
-        "flex-1 overflow-hidden px-3 py-3.5 flex flex-col justify-between space-y-4 relative",
-        !sidebarCollapsed && "pb-[190px]"
-      )}>
-        <div className="space-y-3.5">
+      <nav className="min-h-0 flex-1 px-3 py-3.5 flex flex-col gap-4">
+        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain sidebar-scroll">
           {/* Main Nav Section */}
           <div className="space-y-1 flex flex-col items-center">
             {!sidebarCollapsed && (
@@ -243,12 +198,7 @@ export function Sidebar() {
           </div>
 
           {/* Generators / Tools Nav Section */}
-          <div
-            className={cn(
-              "space-y-1 flex flex-col items-center w-full",
-              !sidebarCollapsed && "max-h-[calc(100vh-420px)] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent"
-            )}
-          >
+          <div className="space-y-1 flex flex-col items-center w-full">
             {!sidebarCollapsed && (
               <p className="w-full font-heading text-[12px] font-extrabold uppercase tracking-widest text-neutral-400 px-3 mb-1.5">
                 Generators
@@ -269,7 +219,7 @@ export function Sidebar() {
         {/* ── 3. Bottom Section: Help & Settings + Free Plan Card ── */}
         <div className={cn(
           "shrink-0 pt-3 border-t border-white/[0.06] space-y-2.5",
-          !sidebarCollapsed ? "absolute bottom-0 left-0 right-0 bg-[#050505] p-3 pb-5 z-20" : ""
+          !sidebarCollapsed ? "bg-[#050505] pb-1.5" : ""
         )}>
           <div className="space-y-1 flex flex-col items-center">
             {!sidebarCollapsed && (
@@ -290,13 +240,13 @@ export function Sidebar() {
 
           {/* Free Plan Card (Expanded View - Full Rich Visuals) */}
           {!sidebarCollapsed && (
-            <div className="shrink-0 rounded-xl border border-white/[0.06] bg-[#0A0A0A] p-3 space-y-2 mt-1 shadow-sm">
+            <div className="shrink-0 rounded-xl border border-white/[0.06] bg-[#0A0A0A] p-3 space-y-2 mt-1 shadow-sm [@media(max-height:500px)]:hidden">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-heading font-bold text-white flex items-center gap-1.5 text-[13px]">
-                  <Zap className="h-3.5 w-3.5 text-emerald-400" /> Free Plan
+                  <Zap className="h-3.5 w-3.5 text-emerald-400" /> Builder today
                 </span>
                 <span className="text-[11px] text-neutral-400 font-mono font-semibold">
-                  {projectCount}/{MAX_PROJECTS}
+                  {typeof usage?.used === "number" ? usage.used+"/"+(usage.limit??"∞") : "—"}
                 </span>
               </div>
 

@@ -3,8 +3,18 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "node:path";
 
+function isolateWorkspace(server: import("vite").ViteDevServer | import("vite").PreviewServer) {
+  server.middlewares.use((req, res, next) => {
+    if (/^\/app\/code(?:[/?]|$)/.test(req.url ?? "")) {
+      res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+      res.setHeader("Cross-Origin-Embedder-Policy", "credentialless");
+    }
+    next();
+  });
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [{name:"workspace-isolation", configureServer:isolateWorkspace, configurePreviewServer:isolateWorkspace}, react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./apps/web/src"),

@@ -3,6 +3,7 @@ export const AI_CONFIG = {
   // Unified, centralized model configuration as requested.
   // Never hardcode outside of this configuration.
   model: Deno.env.get("GEMINI_PRIMARY_MODEL") || "gemini-3.5-flash-lite",
+  designFallback: Deno.env.get("GEMINI_DESIGN_FALLBACK_MODEL") ?? "gemini-3.1-flash-lite",
 };
 
 export const corsHeaders = {
@@ -12,6 +13,8 @@ export const corsHeaders = {
 };
 
 export interface GeminiRequestOptions {
+  designFallback?: boolean;
+  instruction?: string;
   contents: any[];
   generationConfig?: {
     temperature?: number;
@@ -109,7 +112,7 @@ export async function callGemini(options: GeminiRequestOptions): Promise<GeminiR
   }
 
   const requestId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11);
-  const model = AI_CONFIG.model;
+  let model = AI_CONFIG.model;
 
   let attempt = 0;
   const maxRetries = 4; // Up to 5 total attempts
@@ -128,6 +131,7 @@ export async function callGemini(options: GeminiRequestOptions): Promise<GeminiR
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            systemInstruction: options.instruction ? { parts: [{ text: options.instruction }] } : undefined,
             contents: options.contents,
             generationConfig: options.generationConfig,
           }),
@@ -164,6 +168,11 @@ export async function callGemini(options: GeminiRequestOptions): Promise<GeminiR
       );
 
       lastError = apiError;
+      if (options.designFallback && (response.status === 503 || response.status === 504) &&
+          AI_CONFIG.designFallback && model !== AI_CONFIG.designFallback && attempt <= maxRetries) {
+        model = AI_CONFIG.designFallback;
+        continue;
+      }
 
       // Transient errors: 429 Rate Limit, 503/504 Service Unavailable
       const isTransient = response.status === 429 || response.status === 503 || response.status === 504;
@@ -253,7 +262,7 @@ export function robustJsonParse(rawText: string): any {
       try {
         return JSON.parse(cleaned);
       } catch (thirdErr) {
-        throw new Error(`Invalid JSON syntax from AI: ${thirdErr.message}`);
+        throw new Error(`Invalid JSON syntax from AI: ${thirdErr instanceof Error ? thirdErr.message : "Invalid response"}`);
       }
     }
   }

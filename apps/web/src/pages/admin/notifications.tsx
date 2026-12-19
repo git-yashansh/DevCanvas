@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Bell, Send, CheckCircle, Trash2, Megaphone, Clock, Info, Users, User, Edit2, Loader2, AlertTriangle } from "lucide-react";
+import { Send, Trash2, Megaphone, Users, User, Edit2, Loader2 } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
@@ -14,12 +14,6 @@ import {
   useDeleteNotification,
 } from "@/services/admin/hooks";
 import { NotificationService } from "@/services/admin/notifications";
-
-interface UserOption {
-  id: string;
-  email: string;
-  full_name: string | null;
-}
 
 export function AdminNotificationsPage() {
   const { user } = useAuth();
@@ -100,16 +94,6 @@ export function AdminNotificationsPage() {
         } else if (mode === "personal" && targetUserId.startsWith("role:")) {
           // ROLE: Fetch profiles matching role and insert
           const targetRole = targetUserId.split(":")[1];
-          const profilesRes = await NotificationService.getUserOptions();
-          // Filter on client or do a db call. Standard is client filter if options already loaded
-          const filtered = profilesRes.filter((p: any) => {
-            // we don't have role in userOptions query, so we query role users if needed or check.
-            // Wait, does userOptions returned profiles have role? Let's check:
-            // "select("id, email, full_name")" - it doesn't have role!
-            // So we need to query role users:
-            return true;
-          });
-          // Wait, let's fetch matching profiles from database to be absolutely correct
           const { data: roleUsers } = await supabase
             .from("profiles")
             .select("id")

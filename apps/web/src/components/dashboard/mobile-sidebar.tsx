@@ -1,5 +1,6 @@
 import { NavLink, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   Home,
   LayoutDashboard,
@@ -14,11 +15,13 @@ import {
   Rocket,
   Settings,
   X,
+  PanelsTopLeft,
+  LifeBuoy,
   Zap,
   ArrowUpRight,
   type LucideIcon,
 } from "lucide-react";
-import { useProjects } from "@/lib/queries/projects";
+import { useBuilderUsage } from "@/features/builder/usage";
 import { cn } from "@utils/index";
 
 interface NavItem { label: string; href: string; icon: LucideIcon; badge?: string }
@@ -26,6 +29,8 @@ interface NavItem { label: string; href: string; icon: LucideIcon; badge?: strin
 const mainNav: NavItem[] = [
   { label: "Home",       href: "/app",           icon: Home },
   { label: "Workspace",  href: "/app/workspace",  icon: LayoutDashboard },
+  { label: "Projects", href: "/app/projects", icon: FolderKanban },
+  { label: "Code workspace", href: "/app/code", icon: Code2 },
   { label: "AI Chat",    href: "/app/chat",       icon: MessageSquare },
 ];
 const toolsNav: NavItem[] = [
@@ -35,13 +40,15 @@ const toolsNav: NavItem[] = [
   { label: "Security Center",    href: "/app/security",     icon: ShieldCheck },
   { label: "Repo Analyzer",      href: "/app/repo",         icon: GitBranch },
   { label: "Documentation",      href: "/app/documentation",icon: FileText },
+  { label: "UI Generator", href: "/app/ui-generator", icon: PanelsTopLeft },
+  { label: "Test & Verify", href: "/app/tests", icon: Code2 },
   { label: "Deployment Planner", href: "/app/deployment",   icon: Rocket },
 ];
 const bottomNav: NavItem[] = [
+  { label: "Support", href: "/app/support", icon: LifeBuoy },
   { label: "Settings", href: "/app/settings", icon: Settings },
 ];
 
-const MAX_PROJECTS = 5;
 
 function NavList({ items, onClick }: { items: NavItem[]; onClick: () => void }) {
   return (
@@ -84,23 +91,23 @@ function NavList({ items, onClick }: { items: NavItem[]; onClick: () => void }) 
 }
 
 export function MobileSidebar({ onClose }: { onClose: () => void }) {
-  const { data: projects } = useProjects();
-  const projectCount = projects?.length ?? 0;
-  const remaining = Math.max(0, MAX_PROJECTS - projectCount);
-  const pct = Math.min(100, (projectCount / MAX_PROJECTS) * 100);
+  const {data:usage}=useBuilderUsage();
+  const pct=usage?.limit?Math.min(100,usage.used/usage.limit*100):0;
 
   return (
-    <AnimatePresence>
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 md:hidden"
+        className="fixed inset-0 z-50"
       >
         {/* Backdrop */}
-        <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+        <Dialog.Overlay className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
 
         {/* Panel */}
+        <Dialog.Content asChild aria-describedby={undefined}>
         <motion.aside
           initial={{ x: -280 }}
           animate={{ x: 0 }}
@@ -112,6 +119,7 @@ export function MobileSidebar({ onClose }: { onClose: () => void }) {
             borderRight: "1px solid rgba(255, 255, 255, 0.06)",
           }}
         >
+          <Dialog.Title className="sr-only">Workspace navigation</Dialog.Title>
           {/* Header */}
           <div className="flex h-14 items-center justify-between border-b border-white/[0.06] px-4">
             <Link to="/app" onClick={onClose} className="flex items-center gap-2.5 group">
@@ -147,26 +155,26 @@ export function MobileSidebar({ onClose }: { onClose: () => void }) {
             <NavList items={bottomNav} onClick={onClose} />
 
             {/* Plan card */}
-            <div className="rounded-xl border border-white/[0.06] bg-[#0A0A0A] p-3.5">
+            <div className="rounded-xl border border-white/[0.06] bg-[#0A0A0A] p-3.5 [@media(max-height:500px)]:hidden">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/20">
                     <Zap className="h-3 w-3 text-indigo-400" />
                   </span>
-                  <span className="text-[11px] font-heading font-semibold text-white/80">Free Plan</span>
+                  <span className="text-[11px] font-heading font-semibold text-white/80">App builder</span>
                 </div>
                 <Link
-                  to="/app/settings"
+                  to="/app/settings?tab=billing"
                   onClick={onClose}
                   className="flex items-center gap-0.5 text-[9px] font-medium text-indigo-400/70 hover:text-indigo-300 transition-colors"
                 >
-                  Upgrade <ArrowUpRight className="h-2.5 w-2.5" />
+                  Usage <ArrowUpRight className="h-2.5 w-2.5" />
                 </Link>
               </div>
               <div className="mt-2.5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-white/35">Projects used</span>
-                  <span className="text-[10px] font-semibold text-white/60">{projectCount} / {MAX_PROJECTS}</span>
+                  <span className="text-[10px] text-white/35">Messages today</span>
+                  <span className="text-[10px] font-semibold text-white/60">{usage?usage.used+" / "+(usage.limit??"∞"):"—"}</span>
                 </div>
                 <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
@@ -178,7 +186,7 @@ export function MobileSidebar({ onClose }: { onClose: () => void }) {
                   />
                 </div>
                 <p className="text-[9.5px] text-white/25">
-                  {remaining > 0 ? `${remaining} project${remaining !== 1 ? "s" : ""} remaining` : "Limit reached · Upgrade for more"}
+                  Resets at midnight UTC
                 </p>
               </div>
             </div>
@@ -192,7 +200,9 @@ export function MobileSidebar({ onClose }: { onClose: () => void }) {
             .sidebar-scroll:hover::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.11); }
           `}</style>
         </motion.aside>
+        </Dialog.Content>
       </motion.div>
-    </AnimatePresence>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

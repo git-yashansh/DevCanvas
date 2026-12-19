@@ -89,7 +89,7 @@ export function useSendDevBotMessage() {
         .from("devbot_messages")
         .select("role, content")
         .eq("user_id", session.user.id)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false }).limit(7);
 
       const messagesForAI = [
         {
@@ -100,7 +100,7 @@ export function useSendDevBotMessage() {
           role: "assistant" as const,
           content: "Understood. I am DevBot, your guide for DevCanvas. I will help you with active navigation and explain features.",
         },
-        ...(historyData || []).map((h) => ({
+        ...(historyData?.length ? historyData.reverse() : [userMsg]).map((h) => ({
           role: h.role as "user" | "assistant",
           content: h.content,
         })),

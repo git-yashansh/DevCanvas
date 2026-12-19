@@ -1,24 +1,9 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
-import ReactFlow, {
-  ReactFlowProvider,
-  Controls,
-  MiniMap,
-  Background,
-  useNodesState,
-  useEdgesState,
-  useReactFlow,
-  Panel,
-  BackgroundVariant,
-} from "reactflow";
+import ReactFlow, { ReactFlowProvider, Controls, MiniMap, Background, useReactFlow, Panel, BackgroundVariant } from "reactflow";
 import "reactflow/dist/style.css";
 
-import { Maximize, Minimize, RefreshCw } from "lucide-react";
-import type {
-  Architecture,
-  ArchitectureService,
-  ArchitectureConnection,
-  ServiceType,
-} from "@/lib/types/architecture";
+import { RefreshCw } from "lucide-react";
+import type { Architecture, ArchitectureService, ServiceType } from "@/lib/types/architecture";
 import { CustomServiceNode } from "./custom-service-node";
 import { AnimatedConnectionEdge } from "./animated-connection-edge";
 
@@ -85,11 +70,9 @@ function layoutNodes(services: ArchitectureService[]): Record<string, { x: numbe
 function ArchitectureDiagramInner({
   architecture,
   onSelectService,
-  onDoubleClickService,
 }: {
   architecture: Architecture;
   onSelectService?: (service: ArchitectureService) => void;
-  onDoubleClickService?: (service: ArchitectureService) => void;
 }) {
   const { fitView, setCenter } = useReactFlow();
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -342,18 +325,15 @@ function ArchitectureDiagramInner({
 export function ArchitectureDiagram({
   architecture,
   onSelectService,
-  onDoubleClickService,
 }: {
   architecture: Architecture;
   onSelectService?: (service: ArchitectureService) => void;
-  onDoubleClickService?: (service: ArchitectureService) => void;
 }) {
   return (
     <ReactFlowProvider>
       <ArchitectureDiagramInner
         architecture={architecture}
         onSelectService={onSelectService}
-        onDoubleClickService={onDoubleClickService}
       />
     </ReactFlowProvider>
   );

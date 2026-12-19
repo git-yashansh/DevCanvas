@@ -1,0 +1,18 @@
+.design-dialog{margin:auto;width:min(690px,94vw);max-height:88dvh;overflow:auto;background:#101419;color:#eff4fa;padding:clamp(16px,3vw,28px);border:1px solid #ffffff25;border-radius:18px;color-scheme:dark;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.design-dialog::backdrop{background:#030609cd}
+.design-dialog header,.design-dialog footer,.design-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.design-dialog h2{font-size:19px;font-weight:600}
+.design-dialog p,.design-dialog label{display:block;margin:14px 0;color:#bfcbd7;white-space:pre-wrap}
+.design-dialog :is(input:not([type=checkbox]),textarea,select){display:block;width:100%;background:#090c10;border:1px solid #ffffff24;color:white;padding:10px;border-radius:8px;margin-top:6px}
+.design-dialog :is(input,textarea,select):focus{outline:1px solid #78ecc9}
+.design-dialog button,.design-bar button,button.design-trigger{border:1px solid #ffffff20;border-radius:8px;padding:8px 12px;color:#d8e2ec;background:#191e26;font-size:13px;cursor:pointer}
+.design-dialog button.design-primary,button.design-trigger{background:#94eed4;color:#0a2621;font-weight:600}
+.design-dialog button:disabled{opacity:.5;cursor:default}
+.design-dialog button:hover,.design-bar button:hover{border-color:#7adbc3}
+.design-dialog footer{justify-content:flex-end;margin-top:18px}
+.design-dialog fieldset{border:1px solid #ffffff16;border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+.design-dialog [role=alert]{color:#fda4af}
+.design-dialog pre{font:12px/1.5 monospace;white-space:pre-wrap;max-height:35vh;overflow:auto}
+.design-bar{justify-content:flex-start;margin:18px 0}
+.design-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:0 12px}
+.design-fields label{margin:6px 0}

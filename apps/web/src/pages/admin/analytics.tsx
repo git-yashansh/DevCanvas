@@ -1,25 +1,10 @@
 import { useState, useEffect } from "react";
-import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  Clock,
-  Globe,
-  Compass,
-  Monitor,
-  Loader2,
-  RefreshCw,
-  Download,
-  Cpu,
-  FolderGit2,
-  Ticket,
-  Mail,
-} from "lucide-react";
+import { BarChart3, TrendingUp, Users, Globe, Compass, Monitor, Loader2, RefreshCw, Download, Cpu, FolderGit2, Ticket } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAdminAnalytics } from "@/services/admin/hooks";
 
 // Reusable SVG Line/Area Chart Component
-function SVGLineChart({ data, xKey, yKey, color = "#f97316" }: { data: any[]; xKey: string; yKey: string; color?: string }) {
+function SVGLineChart({ data, yKey, color = "#f97316" }: { data: any[]; yKey: string; color?: string }) {
   if (data.length === 0) return <div className="text-neutral-500 text-xs py-12 text-center font-mono">No data points recorded yet</div>;
   const maxVal = Math.max(...data.map(d => d[yKey]), 1);
   const width = 500;
@@ -45,7 +30,7 @@ function SVGLineChart({ data, xKey, yKey, color = "#f97316" }: { data: any[]; xK
 }
 
 // Reusable SVG Bar Chart Component
-function SVGBarChart({ data, xKey, yKey, color = "#6366f1" }: { data: any[]; xKey: string; yKey: string; color?: string }) {
+function SVGBarChart({ data, yKey, color = "#6366f1" }: { data: any[]; yKey: string; color?: string }) {
   if (data.length === 0) return <div className="text-neutral-500 text-xs py-12 text-center font-mono">No data points recorded yet</div>;
   const maxVal = Math.max(...data.map(d => d[yKey]), 1);
   const width = 500;
@@ -195,6 +180,7 @@ export function AdminAnalyticsPage() {
     }
   };
 
+  if (!isLoading && !metrics) return <p role="alert" className="p-6">Analytics unavailable. <button onClick={() => refetch()}>Retry</button></p>;
   if (isLoading || !metrics) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-3 text-neutral-400">
@@ -210,7 +196,7 @@ export function AdminAnalyticsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/[0.08] pb-5">
         <div>
           <h1 className="font-heading text-2xl font-black text-white tracking-wide">
-            SaaS Conversion &amp; Retention Analytics
+            Usage analytics
           </h1>
           <p className="text-sm text-neutral-400 mt-1">
             Monitor user active funnels, session metrics, regional geographics, and device hardware telemetry.
@@ -281,7 +267,7 @@ export function AdminAnalyticsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               { label: "Total Users", val: metrics.totalUsers, desc: `${metrics.newUsersToday} registered today`, color: "text-orange-400" },
-              { label: "Monthly Active (MAU)", val: metrics.activeUsersMonth, desc: `Engagement: ${metrics.retentionRate}`, color: "text-indigo-400" },
+              { label: "Monthly Active (MAU)", val: metrics.activeUsersMonth, desc: `DAU / MAU: ${metrics.retentionRate}`, color: "text-indigo-400" },
               { label: "Total Projects", val: metrics.totalProjects, desc: `${metrics.projectsToday} created today`, color: "text-emerald-400" },
               { label: "Session Duration", val: metrics.avgSessionDuration, desc: "Avg active duration", color: "text-cyan-400" },
             ].map((item, idx) => (
@@ -305,7 +291,7 @@ export function AdminAnalyticsPage() {
                 <span className="text-[10px] text-neutral-400 font-mono">Live Database Computed</span>
               </div>
               <div className="h-44 flex items-end">
-                <SVGLineChart data={metrics.userRegistrations} xKey="date" yKey="count" color="#f97316" />
+                <SVGLineChart data={metrics.userRegistrations} yKey="count" color="#f97316" />
               </div>
               <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
                 {metrics.userRegistrations.map((d, idx) => (
@@ -322,31 +308,31 @@ export function AdminAnalyticsPage() {
               <div className="space-y-4 text-xs text-left">
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Monitor className="h-3.5 w-3.5 text-orange-400" /> Desktop Workstations</span>
-                    <span className="font-mono font-bold text-white">{metrics.desktopPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Monitor className="h-3.5 w-3.5 text-orange-400" /> Windows or Mac devices</span>
+                    <span className="font-mono font-bold text-white">{metrics.desktopPercent === null ? "No observations" : `${metrics.desktopPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-orange-500 rounded-full" style={{ width: `${metrics.desktopPercent}%` }} />
+                    <div className="h-full bg-orange-500 rounded-full" style={{ width: `${metrics.desktopPercent ?? 0}%` }} />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Compass className="h-3.5 w-3.5 text-indigo-400" /> Web Browsers</span>
-                    <span className="font-mono font-bold text-white">{metrics.browserPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Compass className="h-3.5 w-3.5 text-indigo-400" /> Chrome or Safari browsers</span>
+                    <span className="font-mono font-bold text-white">{metrics.browserPercent === null ? "No observations" : `${metrics.browserPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${metrics.browserPercent}%` }} />
+                    <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${metrics.browserPercent ?? 0}%` }} />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-[11px] text-neutral-400 mb-1.5">
-                    <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-emerald-400" /> International Traffic</span>
-                    <span className="font-mono font-bold text-white">{metrics.intlPercent}%</span>
+                    <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-emerald-400" /> Events outside the US</span>
+                    <span className="font-mono font-bold text-white">{metrics.intlPercent === null ? "No observations" : `${metrics.intlPercent}%`}</span>
                   </div>
                   <div className="w-full bg-neutral-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${metrics.intlPercent}%` }} />
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${metrics.intlPercent ?? 0}%` }} />
                   </div>
                 </div>
               </div>
@@ -361,7 +347,7 @@ export function AdminAnalyticsPage() {
           <div className="lg:col-span-8 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-4">
             <span className="font-heading text-xs font-bold text-white block uppercase tracking-wider border-b border-white/5 pb-3">AI Generator Usage Metrics</span>
             <div className="h-56 flex items-end">
-              <SVGBarChart data={metrics.generatorUsage} xKey="generator" yKey="count" color="#f97316" />
+              <SVGBarChart data={metrics.generatorUsage} yKey="count" color="#f97316" />
             </div>
             <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
               {metrics.generatorUsage.map((d, idx) => (
@@ -405,7 +391,7 @@ export function AdminAnalyticsPage() {
           <div className="lg:col-span-8 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-4">
             <span className="font-heading text-xs font-bold text-white block uppercase tracking-wider border-b border-white/5 pb-3">Monthly Project Creations</span>
             <div className="h-56 flex items-end">
-              <SVGBarChart data={metrics.projectsPerMonth} xKey="month" yKey="count" color="#6366f1" />
+              <SVGBarChart data={metrics.projectsPerMonth} yKey="count" color="#6366f1" />
             </div>
             <div className="flex justify-between text-[9px] text-neutral-500 font-mono">
               {metrics.projectsPerMonth.map((d, idx) => (
@@ -481,7 +467,7 @@ export function AdminAnalyticsPage() {
           {/* User retention details */}
           <div className="lg:col-span-4 bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-5">
             <div>
-              <span className="text-[10px] uppercase font-bold text-white tracking-wider block border-b border-white/5 pb-2">Retention &amp; Active User Counts</span>
+              <span className="text-[10px] uppercase font-bold text-white tracking-wider block border-b border-white/5 pb-2">Daily and monthly active users</span>
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="p-3.5 bg-neutral-900/50 rounded-xl border border-white/5">
                   <span className="text-[9.5px] text-neutral-500 uppercase font-mono block">Returning Users</span>

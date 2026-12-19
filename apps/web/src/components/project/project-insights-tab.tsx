@@ -1,21 +1,5 @@
 import { useMemo } from "react";
-import {
-  Sparkles,
-  Cpu,
-  Database,
-  Rocket,
-  ShieldCheck,
-  Zap,
-  TrendingUp,
-  AlertTriangle,
-  Clock,
-  DollarSign,
-  Layers,
-  Boxes,
-  Code2,
-  FileText,
-  CheckCircle2,
-} from "lucide-react";
+import { Sparkles, AlertTriangle, Clock, DollarSign, Layers, CheckCircle2 } from "lucide-react";
 import { Badge } from "@ui/index";
 import type { Project } from "@types-pkg/index";
 import { cn } from "@utils/index";

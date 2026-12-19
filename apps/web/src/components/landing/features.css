@@ -1,0 +1,27 @@
+﻿.feature-catalog {
+  scroll-margin-top: 4rem;
+  padding-block: clamp(3rem, 6vw, 6rem);
+  background: linear-gradient(to bottom, #06040f, transparent 20%, transparent 80%, #06040f),
+    url("/feature-veil.webp") center / cover no-repeat, #06040f;
+}
+.feature-tool {
+  display: flex; flex-direction: column; min-width: 0; padding: 1rem 1rem 1.3rem;
+  border: 1px solid #ffffff22; border-radius: 1rem;
+  background: #13131b; color: #f6f4fa;
+}
+.feature-example {
+  padding: .9rem 1rem; border-radius: .5rem; background: #0b0c11;
+  border-top: 1px solid color-mix(in srgb, var(--tool-accent) 45%, transparent);
+  font: .86rem/1.5 ui-monospace, monospace;
+}
+.feature-example span { display: flex; align-items: center; gap: .5rem; color: var(--tool-accent) }
+.feature-example pre { margin: .75rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #c6c4d0 }
+.feature-tool h3 { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: 1.35rem; margin: 1rem .25rem .35rem }
+.feature-tool h3 svg { flex: none; color: var(--tool-accent) }
+.feature-tool p { margin-inline: .25rem; color: #bdbac8; line-height: 1.5 }
+.feature-tool:is(:hover, :focus-visible) { border-color: var(--tool-accent) }
+@media (prefers-reduced-motion: no-preference) {
+  .feature-tool { transition: border-color .16s }
+  .feature-tool h3 svg { transition: transform .16s }
+  .feature-tool:is(:hover, :focus-visible) h3 svg { transform: translate(2px,-2px) }
+}

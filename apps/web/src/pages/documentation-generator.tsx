@@ -1,27 +1,18 @@
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  FileText,
-  Sparkles,
-  Layers,
-  BookOpen,
-  Terminal,
-  ShieldAlert,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { FileText, Sparkles, BookOpen, Terminal, ShieldAlert, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { AILoader } from "@/components/dashboard/AILoader";
 import { GeneratorReport } from "@/components/dashboard/GeneratorReport";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 
 export function DocumentationGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   
   const [projectPrompt, setProjectPrompt] = useState("");
@@ -59,6 +50,7 @@ export function DocumentationGeneratorPage() {
   const handleGenerate = async () => {
     const input = projectPrompt.trim();
     if (!input || generating) return;
+    if (input.length < 10) { setError("Describe your project in at least 10 characters."); return; }
 
     setGenerating(true);
     setFinishedLoading(false);
@@ -76,31 +68,29 @@ export function DocumentationGeneratorPage() {
       // Save to Supabase automatically
       if (projectId) {
         setSaving(true);
-        await supabase
+        const { error: saveError } = await supabase
           .from("projects")
           .update({ documentation: data.doc })
-          .eq("id", projectId);
+          .eq("id", projectId).select("id").single();
+        if (saveError) throw Error("Generated successfully, but saving to this project failed.");
         
         await supabase.from("chat_messages").insert({
           project_id: projectId,
           role: "system",
           content: `Documentation suite generated: ${data.doc.summary}`,
         });
-        setSaving(false);
+        
       }
     } catch (err: any) {
       setError(err.message || "Failed to generate documentation.");
       setGenerating(false);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       <PageHeader
         title="Documentation Generator"
         description="Describe your application structure to generate high-fidelity developer onboarding docs, API specifications, and README assets."
@@ -119,7 +109,6 @@ export function DocumentationGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -135,7 +124,8 @@ export function DocumentationGeneratorPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -143,8 +133,8 @@ export function DocumentationGeneratorPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
-              backdropFilter: "blur(1px)",
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
             }}
           />
 
@@ -156,7 +146,6 @@ export function DocumentationGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(251, 146, 60, 0.45) -10%, rgba(251, 146, 60, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(244, 63, 94, 0.45) -10%, rgba(244, 63, 94, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -167,7 +156,6 @@ export function DocumentationGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(245, 158, 11, 0.3) -20%, rgba(251, 146, 60, 0.25) 30%, rgba(251, 146, 60, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

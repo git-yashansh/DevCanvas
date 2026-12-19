@@ -8,7 +8,9 @@
       name="description"
       content="DevCanvas — Design. Build. Secure. Scale. The AI Engineering Platform that transforms natural language requirements into production-ready software engineering assets."
     />
-    <meta name="theme-color" content="#09090B" />
+    <meta name="theme-color" content="#1b1c1e" />
+    <meta name="color-scheme" content="dark" />
+    <style>html { color-scheme: dark; background: #1b1c1e } body { margin: 0 }</style>
     <meta property="og:title" content="DevCanvas — Design. Build. Secure. Scale." />
     <meta
       property="og:description"
@@ -19,12 +21,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..900;1,8..60,400..900&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.media='all'"
     />
     <title>DevCanvas — Design. Build. Secure. Scale.</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div role="status" style="min-height:100svh;display:grid;place-content:center;text-align:center;background:#06040f;color:#fafafa;font:600 clamp(2rem,5vw,4rem)/1.15 Georgia,serif">DevCanvas<span style="margin-top:12px;color:#bbb7ce;font:1rem system-ui">Loading DevCanvas...</span></div></div>
     <script type="module" src="/apps/web/src/main.tsx"></script>
   </body>
 </html>

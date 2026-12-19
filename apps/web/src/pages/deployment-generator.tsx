@@ -1,29 +1,18 @@
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Rocket,
-  Sparkles,
-  Layers,
-  Cpu,
-  Server,
-  ShieldCheck,
-  PlayCircle,
-  FileCode,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Rocket, Sparkles, Layers, Cpu, Server, PlayCircle, FileCode, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { AILoader } from "@/components/dashboard/AILoader";
 import { GeneratorReport } from "@/components/dashboard/GeneratorReport";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 
 export function DeploymentGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   
   const [deploymentPrompt, setDeploymentPrompt] = useState("");
@@ -61,6 +50,7 @@ export function DeploymentGeneratorPage() {
   const handleGenerate = async () => {
     const input = deploymentPrompt.trim();
     if (!input || generating) return;
+    if (input.length < 10) { setError("Describe your project in at least 10 characters."); return; }
 
     setGenerating(true);
     setFinishedLoading(false);
@@ -78,31 +68,29 @@ export function DeploymentGeneratorPage() {
       // Save to Supabase automatically
       if (projectId) {
         setSaving(true);
-        await supabase
+        const { error: saveError } = await supabase
           .from("projects")
           .update({ deployment_plan: data.plan })
-          .eq("id", projectId);
+          .eq("id", projectId).select("id").single();
+        if (saveError) throw Error("Generated successfully, but saving to this project failed.");
         
         await supabase.from("chat_messages").insert({
           project_id: projectId,
           role: "system",
           content: `Deployment plan generated: ${data.plan.summary}`,
         });
-        setSaving(false);
+        
       }
     } catch (err: any) {
       setError(err.message || "Failed to generate deployment plan.");
       setGenerating(false);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       <PageHeader
         title="Deployment Architect &amp; Generator"
         description="Describe your application stack to generate Docker configurations, GitHub actions scripts, and production server checklists."
@@ -121,7 +109,6 @@ export function DeploymentGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -137,7 +124,8 @@ export function DeploymentGeneratorPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -145,8 +133,8 @@ export function DeploymentGeneratorPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
-              backdropFilter: "blur(1px)",
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
             }}
           />
 
@@ -158,7 +146,6 @@ export function DeploymentGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(56, 189, 248, 0.45) -10%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -169,7 +156,6 @@ export function DeploymentGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(6, 182, 212, 0.3) -20%, rgba(56, 189, 248, 0.25) 30%, rgba(56, 189, 248, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

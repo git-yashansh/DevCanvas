@@ -22,33 +22,15 @@ export class SystemService {
   static async getSystemStatuses(): Promise<SystemStatus[]> {
     const logs = await this.getSystemLogs();
 
-    // Group logs by service name and grab the latest status and details
-    const serviceNames = [
-      "Public REST API Gateway",
-      "PostgreSQL Database",
-      "Supabase Realtime Hub",
-      "Deno Edge Workers"
-    ];
-
-    const statuses: SystemStatus[] = serviceNames.map(name => {
-      const latestLog = logs.find(l => l.service === name);
-      if (latestLog) {
-        return {
-          name: latestLog.service,
-          status: latestLog.status,
-          check: latestLog.message || "Operational",
-          speed: latestLog.cpu_usage ? `${latestLog.cpu_usage}% CPU` : "Healthy"
-        };
-      }
-      // Fallback if no logs exist in DB yet
-      return {
-        name,
-        status: "Healthy",
-        check: name === "Deno Edge Workers" ? "8 active functions" : name === "Supabase Realtime Hub" ? "Websockets Open" : name === "PostgreSQL Database" ? "Supabase Managed" : "200 OK",
-        speed: name === "Deno Edge Workers" ? "1.2s" : name === "Supabase Realtime Hub" ? "18ms" : name === "PostgreSQL Database" ? "4ms" : "12ms"
-      };
-    });
-
-    return statuses;
+    const latest = new Map<string, SystemLog>();
+    for (const log of logs) {
+      if (log.service && !latest.has(log.service)) latest.set(log.service, log);
+    }
+    return Array.from(latest.values(), log => ({
+      name: log.service,
+      status: log.status || "Unknown",
+      check: log.message || "No message recorded",
+      speed: new Date(log.created_at).toLocaleString(),
+    }));
   }
 }

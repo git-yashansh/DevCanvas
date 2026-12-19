@@ -38,6 +38,8 @@ export interface SchemaConsiderations {
 }
 
 export interface DatabaseSchema {
+  hybridDesign?: import("@/features/design-ml/hybrid").HybridPlan;
+  localDesign?: import("@/features/design-ml/modules").LocalDesign;
   summary: string;
   tables: SchemaTable[];
   relations: SchemaRelation[];

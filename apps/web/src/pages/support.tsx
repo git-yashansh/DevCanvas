@@ -1,20 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  LifeBuoy,
-  Loader2,
-  AlertCircle,
-  CheckCircle,
-  ChevronDown,
-  Clock,
-  Send,
-  Tag,
-  MessageSquare,
-  X,
-  CheckCircle2,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { LifeBuoy, Loader2, AlertCircle, CheckCircle, ChevronDown, Clock, Send, Tag, MessageSquare, X, ShieldCheck, User } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +9,6 @@ import { Button, Input, Label, Badge } from "@ui/index";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@utils/index";
-import type { DBTicket, DBTicketMessage } from "@/lib/types/tickets";
 import {
   useUserTickets,
   useUserTicketMessages,

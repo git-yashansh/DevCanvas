@@ -1,49 +1,25 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useInterview } from "@/components/project/requirements";
+import { DesignEditor } from "@/components/project/design-editor";
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
+import { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Sparkles,
-  Loader2,
-  AlertCircle,
-  Server,
-  Database,
-  Zap,
-  Layers,
-  Globe,
-  HardDrive,
-  Cpu,
-  Box,
-  Cloud,
-  DollarSign,
-  Shield,
-  TrendingUp,
-  RefreshCw,
-  Download,
-  Eye,
-  X,
-  CheckCircle2,
-  FileText,
-  FileCode,
-  AlertTriangle,
-  ChevronRight,
-  TrendingDown,
-  Info,
-  Minimize,
-} from "lucide-react";
+import { Sparkles, AlertCircle, Server, Database, Zap, Layers, Globe, HardDrive, Cpu, Box, Cloud, DollarSign, Shield, TrendingUp, RefreshCw, Download, Eye, CheckCircle2, AlertTriangle, ChevronRight, Minimize } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ArchitectureDiagram } from "@/components/architecture/architecture-diagram";
 import { useAuth } from "@/lib/auth-context";
+import { architecturePrompt, readPreferences } from "@/lib/preferences";
+import { useDesignMode } from "@/features/design-ml/useHybridControls";
+import { counterpart, generateHybrid } from "@/features/design-ml/hybrid";
+import { buildArchitecture } from "@/features/design-ml/architecture";
+import type { LocalDesign } from "@/features/design-ml/modules";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
-import type {
-  Architecture,
-  ArchitectureService,
-  ArchitectureConnection,
-  ServiceType,
-} from "@/lib/types/architecture";
+import type { Architecture, ArchitectureService, ServiceType } from "@/lib/types/architecture";
 
 const EXAMPLE_PROMPTS = [
   "A multi-tenant SaaS platform with billing, RBAC, and real-time collaboration",
@@ -100,8 +76,8 @@ function getServiceLayer(type: ServiceType): number {
 
 export function ArchitectureGeneratorPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { session } = useAuth();
+  const interview = useInterview();
   const aiQueue = useAIQueue();
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
@@ -113,47 +89,72 @@ export function ArchitectureGeneratorPage() {
   const [activeRecommendationId, setActiveRecommendationId] = useState<number | null>(null);
   
   const projectId = searchParams.get("projectId");
+  const [db] = useState(()=>readPreferences(session?.user.id).dialect as LocalDesign["dialect"]);
+  const neural = useDesignMode(prompt,db,generating,projectId,"database");
+  const [schemaContext,setSchemaContext]=useState("");
+  useEffect(()=>{ if (neural.brief) setPrompt(neural.brief); },[neural.brief]);
 
   // Load project architecture if available
   useEffect(() => {
+    setSchemaContext("");
     if (!projectId) return;
+    let cancelled=false;
     async function loadProjectArch() {
       const { data, error } = await supabase
         .from("projects")
-        .select("architecture, description")
+        .select("architecture, description, database_schema")
         .eq("id", projectId)
         .maybeSingle();
-      if (!error) {
+      if (!error && !cancelled) {
+        setSchemaContext(counterpart(data?.database_schema));
         if (data?.architecture) {
           setArchitecture(data.architecture as unknown as Architecture);
         }
-        if (data?.description && !prompt) {
+        if (data?.description && !prompt && !neural.brief) {
           setPrompt(data.description);
         }
       }
     }
     loadProjectArch();
+    return ()=>{cancelled=true;};
   }, [projectId]);
 
   const [finishedLoading, setFinishedLoading] = useState(false);
 
   // Generate system architecture via Edge Function
   async function handleGenerate(text?: string) {
-    const input = (text ?? prompt).trim();
+    if ((neural.local || neural.hybrid) && text) { setPrompt(text); neural.reset(); return; }
+    let input = (text ?? prompt).trim();
     if (!input || generating) return;
+    if (input.length < 5) { setError("Describe your project in at least 5 characters."); return; }
 
+    if (neural.local && !neural.plan.modules.length) return setError("Select a module before generating.");
+    const reviewed = neural.local ? input : await interview.ask(input,"architecture");
+    if (!reviewed) return;
+    if (projectId && architecture && !confirm("Replace the saved architecture with a newly generated one?")) return;
+    input = reviewed;
+    setPrompt(input);
     setError(null);
     setGenerating(true);
     setFinishedLoading(false);
-    setArchitecture(null);
+
     setSelectedService(null);
-    if (text) setPrompt(text);
+
 
     try {
-      const data = await aiQueue.enqueue('generate-architecture', input, { prompt: input });
+      const preferred = architecturePrompt(input, readPreferences(session?.user.id));
+      const data = neural.local ? {architecture:buildArchitecture(neural.plan)} :
+        neural.hybrid ? {architecture:await generateHybrid("architecture",preferred,await neural.reviewed(input),
+          neural.context || schemaContext,aiQueue.enqueue)} :
+        await aiQueue.enqueue('generate-architecture', preferred, { prompt: preferred });
       if (!data.architecture) throw new Error("No architecture returned.");
 
       setArchitecture(data.architecture as Architecture);
+      if (projectId) {
+        const { error: saveError } = await supabase.from("projects").update({architecture:data.architecture})
+          .eq("id",projectId).select("id").single();
+        if (saveError) setError("Generated successfully, but saving to this project failed.");
+      }
       setFinishedLoading(true);
       setGenerating(false);
     } catch (err) {
@@ -206,8 +207,6 @@ export function ArchitectureGeneratorPage() {
     const isWorker = selectedService.type === "worker";
     const isQueue = selectedService.type === "queue";
     const isStorage = selectedService.type === "storage";
-    const isClient = selectedService.type === "client";
-    const isExternal = selectedService.type === "external";
 
     let purpose = "Provides system interface capabilities.";
     let rps = "N/A";
@@ -378,16 +377,6 @@ export function ArchitectureGeneratorPage() {
       yearlyTotal: monthlyTotal * 12,
     };
   }, [architecture]);
-
-  // Handle saving to DB
-  async function handleSave() {
-    if (projectId && architecture) {
-      await supabase
-        .from("projects")
-        .update({ architecture })
-        .eq("id", projectId);
-    }
-  }
 
   // General helper for triggering local downloads
   const downloadBlob = (content: string, filename: string, contentType: string) => {
@@ -602,13 +591,9 @@ export function ArchitectureGeneratorPage() {
   };
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       {/* Page Header */}
+      {interview.modal}
       <PageHeader
         title="Architecture Generator"
         description="Describe your application and get a complete system architecture with services, data flows, and cost estimates."
@@ -654,7 +639,7 @@ export function ArchitectureGeneratorPage() {
                     <span className="px-2 py-1 mt-1 text-[9px] font-bold uppercase tracking-wider text-neutral-600">Engineering Reports</span>
                     <button onClick={() => handleExport("report-summary")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">Executive Summary</button>
                     <button onClick={() => handleExport("report-infrastructure")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">Infrastructure Spec Report</button>
-                    <button onClick={() => handleExport("report-cost")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">Budget Allocation Report</button>
+                    {!architecture.localDesign && <button onClick={() => handleExport("report-cost")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">Budget Allocation Report</button>}
                     <button onClick={() => handleExport("report-ai")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">AI Recommendations</button>
                     <button onClick={() => handleExport("report-security")} className="rounded px-2.5 py-1.5 text-left hover:bg-neutral-800 hover:text-white">Security Checklist</button>
                   </div>
@@ -684,7 +669,6 @@ export function ArchitectureGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -700,7 +684,8 @@ export function ArchitectureGeneratorPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -708,8 +693,8 @@ export function ArchitectureGeneratorPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
-              backdropFilter: "blur(1px)",
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
             }}
           />
 
@@ -721,7 +706,6 @@ export function ArchitectureGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.45) -10%, rgba(6, 182, 212, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(99, 102, 241, 0.45) -10%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -732,7 +716,6 @@ export function ArchitectureGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(168, 85, 247, 0.3) -20%, rgba(99, 102, 241, 0.25) 30%, rgba(99, 102, 241, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 
@@ -763,7 +746,7 @@ export function ArchitectureGeneratorPage() {
             </div>
             <textarea
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => { setPrompt(e.target.value); neural.reset(); }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   handleGenerate();
@@ -774,6 +757,7 @@ export function ArchitectureGeneratorPage() {
               className="flex w-full rounded-xl border border-white/10 bg-surface-2 px-4 py-3.5 text-base text-white shadow-sm transition-colors placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 font-sans"
               disabled={generating}
             />
+            {neural.controls}
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm font-medium text-neutral-400">
                 Press Cmd/Ctrl + Enter to generate
@@ -818,6 +802,7 @@ export function ArchitectureGeneratorPage() {
       ) : null}
 
       {/* Main Workspace Panels */}
+      {!generating && <div className="design-bar"><DesignEditor kind="architecture" value={architecture} projectId={projectId} onApply={v=>{setArchitecture(v);setSelectedService(null);}} /><span className="text-xs text-neutral-400">Add or change individual items without regenerating.</span></div>}
       <AnimatePresence mode="wait">
         {generating && !finishedLoading ? (
           <div className="mt-8 py-12 bg-transparent border-none">
@@ -830,7 +815,8 @@ export function ArchitectureGeneratorPage() {
             className="mt-8 space-y-8"
           >
             {/* 1. Engineering Score Dashboard */}
-            {scores && (
+            {neural.related(architecture)}
+            {scores && !architecture.localDesign && (
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
                 <div className="col-span-2 md:col-span-1 rounded-xl border border-neutral-800 bg-neutral-900/60 p-4 flex flex-col items-center justify-center text-center">
                   <span className="text-[10px] uppercase font-bold tracking-wider text-primary-400">Engineering Score</span>
@@ -880,7 +866,7 @@ export function ArchitectureGeneratorPage() {
             </div>
 
             {/* 3. Infrastructure Cost Estimation section */}
-            {costBreakdown && (
+            {costBreakdown && !architecture.localDesign && (
               <div className="space-y-3">
                 <h3 className="font-heading text-xs font-semibold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
                   <DollarSign className="h-4 w-4 text-emerald-400" />
@@ -1194,6 +1180,7 @@ export function ArchitectureGeneratorPage() {
 
             {/* Quick Metrics sidebar takes 25% */}
             <div className="lg:col-span-1 flex flex-col gap-5 overflow-y-auto pr-2">
+              {architecture.localDesign ? <p>{architecture.summary}</p> : <>
               {/* Overall Score */}
               <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 text-center">
                 <span className="text-[10px] uppercase font-bold tracking-wider text-primary-400 block">Overall Engineering Score</span>
@@ -1216,6 +1203,7 @@ export function ArchitectureGeneratorPage() {
                 </div>
               </div>
 
+              </>}
               {/* Selected service details if available */}
               {selectedService && inspectorMetrics ? (
                 <div className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 space-y-3">
@@ -1296,6 +1284,7 @@ export function ArchitectureGeneratorPage() {
               </Badge>
             )}
           </DialogHeader>
+          <DesignEditor focusId={selectedService?.id} kind="architecture" value={architecture} projectId={projectId} onApply={v=>{setArchitecture(v);setSelectedService(null);}} />
 
           {selectedService && inspectorMetrics && (
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] text-left">
@@ -1315,7 +1304,7 @@ export function ArchitectureGeneratorPage() {
                     { label: "CPU Usage", val: inspectorMetrics.cpu, icon: Cpu },
                     { label: "Memory Usage", val: inspectorMetrics.memory, icon: HardDrive },
                     { label: "Security Rating", val: inspectorMetrics.security, icon: Shield },
-                    { label: "Monthly Cost", val: `$${inspectorMetrics.cost}/mo`, icon: DollarSign },
+                    { label: "Monthly Cost", val: architecture?.localDesign ? "Unpriced" : `$${inspectorMetrics.cost}/mo`, icon: DollarSign },
                   ].map((item, idx) => (
                     <div key={idx} className="bg-[#121319] p-3 rounded-lg border border-white/10 flex flex-col justify-between">
                       <span className="text-[11px] text-neutral-450 block">{item.label}</span>

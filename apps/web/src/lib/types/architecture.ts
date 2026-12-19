@@ -43,6 +43,8 @@ export interface ArchitectureConsiderations {
 }
 
 export interface Architecture {
+  hybridDesign?: import("@/features/design-ml/hybrid").HybridPlan;
+  localDesign?: import("@/features/design-ml/modules").LocalDesign;
   summary: string;
   services: ArchitectureService[];
   connections: ArchitectureConnection[];

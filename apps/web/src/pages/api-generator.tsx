@@ -1,44 +1,21 @@
+import { useInterview } from "@/components/project/requirements";
+import { DesignEditor } from "@/components/project/design-editor";
+import { Link as WorkspaceLink } from "react-router-dom";
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Code2,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  Download,
-  RefreshCw,
-  Copy,
-  Check,
-  Lock,
-  Unlock,
-  ChevronDown,
-  ChevronRight,
-  Server,
-  Shield,
-  Zap,
-  Layers,
-  Save,
-  Play,
-  Square,
-  Flame,
-  Clock,
-  Activity,
-  FileCode,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-} from "lucide-react";
+import { Code2, Loader2, AlertCircle, Sparkles, Download, RefreshCw, Copy, Check, Lock, Unlock, ChevronDown, ChevronRight, Server, Shield, Zap, Layers, Save, Play, Square, Activity, FileCode, CheckCircle2, AlertTriangle, Info } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useAuth } from "@/lib/auth-context";
+import { readPreferences } from "@/lib/preferences";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
 import type { ApiSpec, ApiEndpoint, HttpMethod } from "@/lib/types/api-spec";
-
-type Dialect = "postgresql" | "mysql" | "sqlite";
 
 const METHOD_COLORS: Record<HttpMethod, string> = {
   GET: "bg-success-500/15 text-success-400 border-success-500/20",
@@ -47,14 +24,6 @@ const METHOD_COLORS: Record<HttpMethod, string> = {
   PATCH: "bg-accent-500/15 text-accent-400 border-accent-500/20",
   DELETE: "bg-danger-500/15 text-danger-400 border-danger-500/20",
 };
-
-const EXAMPLE_PROMPTS = [
-  "A REST API for a task management app with projects, tasks, and user assignments",
-  "An e-commerce API with product catalog, cart, orders, and payment webhooks",
-  "A social platform API with profiles, posts, follows, and notifications",
-  "A SaaS API with organizations, members, RBAC, and audit logs",
-  "A content management API with articles, tags, categories, and media uploads",
-];
 
 // Pipeline Steps Definitions for ER/Pipeline Request flow
 const PIPELINE_STEPS = [
@@ -368,6 +337,7 @@ const API_TEMPLATES = [
 export function ApiGeneratorPage() {
   const [searchParams] = useSearchParams();
   const { session } = useAuth();
+  const interview = useInterview();
   const aiQueue = useAIQueue();
   const [prompt, setPrompt] = useState("");
   const [generating, setGenerating] = useState(false);
@@ -442,14 +412,19 @@ export function ApiGeneratorPage() {
   const [finishedLoading, setFinishedLoading] = useState(false);
 
   async function handleGenerate(text?: string) {
-    const input = (text ?? prompt).trim();
+    let input = (text ?? prompt).trim();
     if (!input || generating) return;
+    if (input.length < 5) { setError("Describe your project in at least 5 characters."); return; }
+    const reviewed = await interview.ask(input,"api_spec");
+    if (!reviewed) return;
+    input = reviewed;
+    setPrompt(input);
     setError(null);
     setGenerating(true);
     setFinishedLoading(false);
-    setSpec(null);
+
     setSelectedEndpoint(null);
-    if (text) setPrompt(text);
+
 
     try {
       const data = await aiQueue.enqueue('generate-api-spec', input, { prompt: input });
@@ -475,7 +450,7 @@ export function ApiGeneratorPage() {
       const { error: dbError } = await supabase
         .from("projects")
         .update({ api_spec: spec })
-        .eq("id", projectId);
+        .eq("id", projectId).select("id").single();
 
       if (dbError) throw dbError;
 
@@ -487,7 +462,7 @@ export function ApiGeneratorPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      console.error(err);
+      setError("Could not save this result to your project. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -738,22 +713,19 @@ export function ApiGeneratorPage() {
   }, [selectedComponent]);
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
+      {interview.modal}
       <PageHeader
         title="API Generator"
         description="Describe your API and get a complete REST specification with endpoints, schemas, and authentication."
         actions={
           spec ? (
             <div className="flex gap-2 relative">
+              {projectId && <WorkspaceLink className="self-center text-xs text-emerald-300" to={"/app/code/"+projectId} state={{apiSpec:spec}}>Generate tests</WorkspaceLink>}
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleSave}
+                hidden={!projectId} onClick={handleSave}
                 className="flex items-center gap-1.5"
               >
                 <Save className="h-4 w-4" />
@@ -817,7 +789,6 @@ export function ApiGeneratorPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -833,7 +804,8 @@ export function ApiGeneratorPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -841,8 +813,8 @@ export function ApiGeneratorPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
-              backdropFilter: "blur(1px)",
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
             }}
           />
 
@@ -854,7 +826,6 @@ export function ApiGeneratorPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(20, 184, 166, 0.45) -10%, rgba(20, 184, 166, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -865,7 +836,6 @@ export function ApiGeneratorPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(52, 211, 153, 0.3) -20%, rgba(20, 184, 166, 0.25) 30%, rgba(20, 184, 166, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 
@@ -1028,6 +998,7 @@ export function ApiGeneratorPage() {
         </div>
       ) : null}
 
+      {!generating && <div className="design-bar"><DesignEditor focusId={selectedEndpoint?.id} kind="api_spec" value={spec} projectId={projectId} onApply={v=>{setSpec(v);setSelectedEndpoint(null);setSelectedComponent(null);setExpandedTags(new Set<string>(v.endpoints.flatMap((e:ApiEndpoint)=>e.tags)));}} /><span className="text-xs text-neutral-400">Add or change individual items without regenerating.</span></div>}
       <AnimatePresence mode="wait">
         {generating && !finishedLoading ? (
           <div className="mt-8 py-12 bg-transparent border-none">
@@ -1403,7 +1374,7 @@ export function ApiGeneratorPage() {
                       {copied ? <Check className="h-4 w-4 text-success-400" /> : <Copy className="h-3.5 w-3.5" />}
                     </button>
                     <button
-                      onClick={() => handleExport("yaml")}
+                      onClick={() => handleExport(readPreferences(session?.user.id).api)}
                       className="flex h-7 w-7 items-center justify-center rounded border border-neutral-800 bg-neutral-900 hover:bg-neutral-850 text-neutral-400 hover:text-white"
                       title="Download OpenAPI File"
                     >

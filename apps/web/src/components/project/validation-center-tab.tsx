@@ -1,26 +1,8 @@
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import {
-  ShieldCheck,
-  AlertTriangle,
-  CheckCircle2,
-  RefreshCw,
-  Sparkles,
-  Download,
-  Boxes,
-  Database,
-  Code2,
-  Rocket,
-  FileText,
-  GitBranch,
-  ArrowRight,
-  Shield,
-  Layers,
-  ChevronRight,
-} from "lucide-react";
+import { ShieldCheck, AlertTriangle, CheckCircle2, RefreshCw, Sparkles, Download, Boxes, Database, Code2, Rocket, FileText, ChevronRight } from "lucide-react";
 import { Badge, Button } from "@ui/index";
 import type { Project } from "@types-pkg/index";
-import { analyzeProjectConsistency, type ConsistencyIssue } from "@/lib/utils/consistency-checker";
+import { analyzeProjectConsistency } from "@/lib/utils/consistency-checker";
 import { cn } from "@utils/index";
 
 export function ValidationCenterTab({ project }: { project: Project }) {

@@ -1,35 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useInterview } from "@/components/project/requirements";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Loader2,
-  AlertCircle,
-  ArrowLeft,
-  Sparkles,
-  Boxes,
-  Database,
-  Code2,
-  ShieldCheck,
-  Zap,
-  CheckCircle2,
-  ChevronRight,
-  ChevronLeft,
-  Briefcase,
-  Users,
-  Compass,
-  FileText,
-  Rocket,
-  Plus,
-} from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, Sparkles, Code2, CheckCircle2, ChevronRight, ChevronLeft, Users, Compass } from "lucide-react";
 import { Button, Badge } from "@ui/index";
 import { useCreateProject } from "@/lib/queries/projects";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase";
-import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/cn";
-import { Graph } from "@/lib/algorithms";
+import { runJob } from "@/lib/project-generation";
 
-// ── Streamlined 4-Step Wizard Config ────────────────────────
 interface StepDef {
   id: number;
   label: string;
@@ -61,20 +39,16 @@ const PRESET_FEATURES = [
   "REST & OpenAPI Specs",
 ];
 
-const GENERATE_STEPS = [
-  { key: "architecture", label: "System Architecture", field: "architecture", endpoint: "generate-architecture", bodyFn: (p: string) => ({ prompt: p }), responseFn: (d: any) => d.architecture },
-  { key: "database", label: "Database Schema", field: "database_schema", endpoint: "generate-database-schema", bodyFn: (p: string) => ({ prompt: p, dialect: "postgresql" }), responseFn: (d: any) => d.schema },
-  { key: "api", label: "API Specification", field: "api_spec", endpoint: "generate-api-spec", bodyFn: (p: string) => ({ prompt: p }), responseFn: (d: any) => d.spec },
-  { key: "security", label: "Security Report", field: "security_report", endpoint: "analyze-security", bodyFn: (p: string) => ({ prompt: p }), responseFn: (d: any) => d.analysis },
-  { key: "documentation", label: "Documentation Suite", field: "documentation", endpoint: "generate-documentation", bodyFn: (p: string) => ({ prompt: p }), responseFn: (d: any) => d.doc },
-  { key: "deployment", label: "Deployment CI/CD", field: "deployment_plan", endpoint: "generate-deployment-plan", bodyFn: (p: string) => ({ prompt: p }), responseFn: (d: any) => d.plan },
-];
-
 export function NewProjectPage() {
   const navigate = useNavigate();
   const createProject = useCreateProject();
-  const { session } = useAuth();
-  const aiQueue = useAIQueue();
+  const { user } = useAuth();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const draftKey = "devcanvas_wizard_draft:" + user?.id;
 
   const [currentStep, setCurrentStep] = useState(1);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -90,7 +64,7 @@ export function NewProjectPage() {
   const [projectName, setProjectName] = useState("");
   const [shortDesc, setShortDesc] = useState("");
   const [category, setCategory] = useState("SaaS");
-  const [problemSolved, setProblemSolved] = useState("");
+  const problemSolved = "";
   const [targetUsers, setTargetUsers] = useState("");
 
   // Roles & Features
@@ -105,7 +79,7 @@ export function NewProjectPage() {
 
   // Load local draft
   useEffect(() => {
-    const saved = localStorage.getItem("devcanvas_wizard_draft");
+    const saved = localStorage.getItem(draftKey);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -116,67 +90,15 @@ export function NewProjectPage() {
         console.error("Failed to load cached draft", e);
       }
     }
-  }, []);
+  }, [draftKey]);
 
   const triggerDraftSave = () => {
     const draft = { projectName, shortDesc, category };
-    localStorage.setItem("devcanvas_wizard_draft", JSON.stringify(draft));
-  };
-
-  // Helper function to execute AI artifact generation pipeline
-  const runArtifactPipeline = async (projectId: string, promptText: string) => {
-    const updates: Record<string, any> = {};
-    const input = promptText.trim() || `${projectName}: ${shortDesc} (${category})`;
-
-    setGeneratingStepLabel("Initializing dependency graph...");
-    
-    // Construct a Directed Acyclic Graph representing generator dependencies
-    const g = new Graph<typeof GENERATE_STEPS[0]>();
-    GENE_STEPS_LOOP: GENERATE_STEPS.forEach((step) => g.addNode(step.key, step));
-
-    // Define generator dependencies: Architecture -> Database -> API -> Security -> Documentation -> Deployment
-    g.addEdge("architecture", "database");
-    g.addEdge("database", "api");
-    g.addEdge("api", "security");
-    g.addEdge("security", "documentation");
-    g.addEdge("documentation", "deployment");
-
-    // Perform Topological Sort to schedule generator tasks in correct sequence
-    let sortedOrder: string[];
-    try {
-      sortedOrder = g.topologicalSort();
-    } catch (e: any) {
-      setServerError(`Generator dependency error: ${e.message}`);
-      throw e;
-    }
-
-    // Execute generators sequentially following dependency rules
-    for (const stepKey of sortedOrder) {
-      const step = GENERATE_STEPS.find((s) => s.key === stepKey);
-      if (!step) continue;
-
-      setGeneratingStepLabel(`Generating ${step.label}...`);
-      try {
-        const data = await aiQueue.enqueue(
-          step.endpoint,
-          input,
-          step.bodyFn(input)
-        );
-        
-        const value = step.responseFn(data);
-        if (value) updates[step.field] = value;
-      } catch (err) {
-        console.warn(`Step ${step.label} generation failed:`, err);
-      }
-    }
-
-    if (Object.keys(updates).length > 0) {
-      setGeneratingStepLabel("Saving all generated AI artifacts...");
-      await supabase.from("projects").update(updates).eq("id", projectId);
-    }
+    localStorage.setItem(draftKey, JSON.stringify(draft));
   };
 
   // Create Project & Run AI Pipeline
+  const interview = useInterview();
   const handleCreateProjectSubmit = async () => {
     const finalName = projectName.trim() || (creationMode === "direct" ? "My AI Project" : "");
     if (!finalName) {
@@ -188,10 +110,17 @@ export function NewProjectPage() {
     setSubmitting(true);
     setServerError(null);
 
-    const fullPrompt = creationMode === "direct" && directPrompt.trim()
+    const initialBrief = creationMode === "direct" && directPrompt.trim()
       ? directPrompt.trim()
       : `${finalName}: ${shortDesc}. Problem: ${problemSolved}. Target: ${targetUsers}. Stack: ${stackFrontend}, ${stackBackend}, ${stackDatabase}. Features: ${selectedFeatures.join(", ")}`;
 
+    const brief = creationMode==="wizard" ? initialBrief+" Roles: "+selectedRoles.join(", ")+". Hosting: "+stackCloud : initialBrief;
+    const fullPrompt = autoGenerateAll ? await interview.ask(brief,"a full project architecture, database, API and deployment plan") : brief;
+    if (!fullPrompt || (autoGenerateAll && fullPrompt.length < 10)) {
+      if (fullPrompt) setServerError("Add at least 10 characters to your brief.");
+      setSubmitting(false);
+      return;
+    }
     const completeSpecification = {
       basics: { projectName: finalName, shortDesc, category },
       business: { problemSolved, targetUsers },
@@ -205,17 +134,28 @@ export function NewProjectPage() {
 
       const newProj = await createProject.mutateAsync({
         name: finalName,
-        description: shortDesc || (creationMode === "direct" ? directPrompt : `Blueprint workspace for ${finalName}`),
+        description: fullPrompt,
         tags,
         specification: completeSpecification,
       });
 
+      if (!mounted.current) return;
+      let jobError = "";
       if (autoGenerateAll) {
-        await runArtifactPipeline(newProj.id, fullPrompt);
+        setGeneratingStepLabel("Starting generation...");
+        try {
+          await runJob("start", newProj.id, fullPrompt);
+        } catch (error) {
+          jobError = error instanceof Error ? error.message : "Could not start generation.";
+        }
       }
-
-      localStorage.removeItem("devcanvas_wizard_draft");
-      navigate(`/app/projects/${newProj.id}`);
+      if (!mounted.current) return;
+      try {
+        localStorage.removeItem(draftKey);
+      } catch {
+        // Storage may be disabled. The project has already been created.
+      }
+      navigate(`/app/projects/${newProj.id}`, { state: { jobError, initialPrompt: jobError ? fullPrompt : undefined } });
     } catch (err: any) {
       setServerError(err.message || "Failed to initialize project.");
     } finally {
@@ -233,6 +173,7 @@ export function NewProjectPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 text-left">
+      {interview.modal}
       {/* Top Action Header */}
       <div className="mb-6 flex items-center justify-between">
         <button
@@ -538,7 +479,7 @@ export function NewProjectPage() {
 
                     <div className="p-3 bg-neutral-950 rounded-xl border border-white/10 flex items-center justify-between">
                       <div className="space-y-0.5">
-                        <span className="font-bold text-white text-xs block">Automatically Generate All 6 AI Artifacts</span>
+                        <span className="font-bold text-white text-xs block">Generate all 6 artifacts with Gemini + ML</span>
                         <span className="text-[11px] text-neutral-400 block">System Architecture, PostgreSQL Schema, OpenAPI Endpoints, OWASP Security, Docs, CI/CD</span>
                       </div>
                       <input
@@ -620,7 +561,7 @@ export function NewProjectPage() {
               <Sparkles className="h-4.5 w-4.5 text-[#00e699]" /> Direct 1-Prompt Requirement Mode
             </h3>
             <p className="text-xs text-neutral-400 leading-relaxed font-sans">
-              Enter your project idea in 1 sentence. Our AI will automatically parse the requirements, initialize the workspace, and generate your architecture, database schema, API routes, and security reports.
+              Start with your idea. Answer follow-up questions, review your requirements and generate the project blueprint.
             </p>
 
             <textarea
@@ -639,7 +580,7 @@ export function NewProjectPage() {
                   onChange={(e) => setAutoGenerateAll(e.target.checked)}
                   className="h-4 w-4 rounded accent-[#00e699]"
                 />
-                Auto-generate all 6 AI engineering artifacts
+                Review requirements with AI and generate all six artifacts
               </label>
 
               <Button

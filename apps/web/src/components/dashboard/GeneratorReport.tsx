@@ -1,25 +1,6 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Share2,
-  Copy,
-  Download,
-  Maximize2,
-  Minimize2,
-  Search,
-  Save,
-  RefreshCw,
-  AlertTriangle,
-  History,
-  Sparkles,
-  CheckCircle2,
-  DollarSign,
-  Shield,
-  Layers,
-  ChevronDown,
-  Scale,
-  ExternalLink,
-} from "lucide-react";
+import { Share2, Copy, Download, Maximize2, Minimize2, Search, Save, RefreshCw, History, Sparkles, CheckCircle2, DollarSign, Layers, ChevronDown, Scale } from "lucide-react";
 import { Button } from "@ui/index";
 import { cn } from "@utils/index";
 

@@ -100,6 +100,7 @@ Deno.serve(async (req: Request) => {
     ];
 
     const geminiRes = await callGemini({
+      designFallback: true,
       contents,
       generationConfig: {
         temperature: 0.3,

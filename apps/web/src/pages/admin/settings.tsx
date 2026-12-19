@@ -1,26 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  Save,
-  Cpu,
-  Mail,
-  Lock,
-  Loader2,
-  RefreshCw,
-  Server,
-  Activity,
-  Database,
-  Cloud,
-  Download,
-  Upload,
-  HardDrive,
-  CheckCircle,
-  AlertCircle,
-  FileCode,
-  Shield,
-  Clock,
-  Trash2,
-  FileJson,
-} from "lucide-react";
+import { Save, Loader2, RefreshCw, Download, Upload, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Button, Badge } from "@ui/index";
 import {
@@ -31,7 +10,6 @@ import {
   useSaveRateLimits,
   useSaveStorageSettings,
   useSaveApiKey,
-  useCreateBackup,
   useDeleteBackup,
   useSetMaintenanceMode,
 } from "@/services/admin/hooks";
@@ -51,7 +29,6 @@ export function AdminSettingsPage() {
   const { mutateAsync: saveRates } = useSaveRateLimits();
   const { mutateAsync: saveStorage } = useSaveStorageSettings();
   const { mutateAsync: saveApiKey } = useSaveApiKey();
-  const { mutateAsync: createBackup } = useCreateBackup();
   const { mutateAsync: deleteBackup } = useDeleteBackup();
   const { mutateAsync: setMaintenance } = useSetMaintenanceMode();
 
@@ -116,6 +93,7 @@ export function AdminSettingsPage() {
   useEffect(() => {
     if (settings) {
       const g = settings.globalApp;
+      if (g) {
       setAppName(g.app_name);
       setLogoUrl(g.logo_url);
       setSupportEmail(g.support_email);
@@ -127,7 +105,9 @@ export function AdminSettingsPage() {
       setDateFormat(g.date_format);
       setTimeFormat(g.time_format);
 
+      }
       const s = settings.smtpSettings;
+      if (s) {
       setSmtpHost(s.host);
       setSmtpPort(s.port);
       setSmtpUser(s.username || "");
@@ -138,10 +118,13 @@ export function AdminSettingsPage() {
       setEnableSsl(s.enable_ssl);
       setEnableTls(s.enable_tls);
 
+      }
       const st = settings.storageSettings;
-      setStorageLimitGB(Math.round(st.storage_limit_bytes / (1024 * 1024 * 1024)));
-      setUploadLimitMB(Math.round(st.upload_size_limit_bytes / (1024 * 1024)));
-      setExtensions(st.allowed_extensions.join(", "));
+      if (Array.isArray(st?.allowed_extensions)) {
+        setStorageLimitGB(Math.round(st.storage_limit_bytes / (1024 * 1024 * 1024)));
+        setUploadLimitMB(Math.round(st.upload_size_limit_bytes / (1024 * 1024)));
+        setExtensions(st.allowed_extensions.join(", "));
+      }
 
       setMaintEnabled(settings.maintenance?.enabled || false);
       setMaintReason(settings.maintenance?.reason || "");
@@ -161,7 +144,7 @@ export function AdminSettingsPage() {
     const startRest = Date.now();
     let restStatus = "healthy";
     try {
-      const { data, error } = await supabase.from("profiles").select("id").limit(1);
+      const { error } = await supabase.from("profiles").select("id").limit(1);
       if (error) restStatus = "unhealthy";
     } catch {
       restStatus = "unhealthy";
@@ -193,7 +176,7 @@ export function AdminSettingsPage() {
     setHealthStatus({
       supabase: { status: restStatus, latency: latencyRest },
       database: { status: dbStatus, latency: latencyDb },
-      realtime: { status: "healthy", latency: "14ms" },
+      realtime: { status: "unmeasured", latency: "Unavailable" },
       storage: { status: storageStatus, latency: latencyStorage },
     });
   };
@@ -315,10 +298,7 @@ export function AdminSettingsPage() {
     }
   };
 
-  const handleTestEmail = async () => {
-    if (!testEmailAddress) return;
-    alert(`Mock SMTP test: Dispatching validation ping to ${testEmailAddress}... Sent successfully via default gateway host smtp.sendgrid.net!`);
-  };
+
 
   // Import / Export JSON
   const handleExportJson = () => {
@@ -340,7 +320,7 @@ export function AdminSettingsPage() {
         const json = JSON.parse(event.target?.result as string);
         if (json.globalApp && user) {
           await saveGlobal({ global: json.globalApp, actorId: user.id, oldVal: settings?.globalApp });
-          alert("Operational settings imported successfully.");
+          alert("Global app settings imported.");
           refetch();
         }
       } catch {
@@ -350,6 +330,7 @@ export function AdminSettingsPage() {
     reader.readAsText(file);
   };
 
+  if (!isLoading && !settings) return <p role="alert" className="p-6">Settings unavailable. <button onClick={() => refetch()}>Retry</button></p>;
   if (isLoading || !settings) {
     return (
       <div className="flex flex-col items-center justify-center py-32 gap-3 text-neutral-400">
@@ -648,7 +629,7 @@ export function AdminSettingsPage() {
               />
               <button
                 type="button"
-                onClick={handleTestEmail}
+                disabled title="SMTP testing is unavailable"
                 className="px-4 py-1 rounded bg-orange-500/10 border border-orange-500/20 hover:bg-orange-500/20 text-orange-400 text-[11px] font-bold transition-all cursor-pointer"
               >
                 Send Test Email
@@ -667,7 +648,10 @@ export function AdminSettingsPage() {
         </form>
       )}
 
-      {activeSection === "storage" && (
+      {activeSection === "storage" && !Array.isArray(settings.storageSettings?.allowed_extensions) && (
+        <p role="alert">Storage settings are incomplete. <button type="button" className="underline" onClick={() => refetch()}>Retry</button></p>
+      )}
+      {activeSection === "storage" && Array.isArray(settings.storageSettings?.allowed_extensions) && (
         <form onSubmit={handleStorageSubmit} className="bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-6 text-xs text-left">
           <span className="font-heading text-sm font-bold text-white block border-b border-white/[0.08] pb-3 uppercase tracking-wider">
             S3 / SQL Storage Quotas
@@ -811,15 +795,12 @@ export function AdminSettingsPage() {
       {activeSection === "backups" && (
         <div className="bg-[#0B0C0E]/40 border border-white/[0.06] rounded-2xl p-5 space-y-4 text-left">
           <div className="flex justify-between items-center border-b border-white/[0.08] pb-3">
-            <span className="font-heading text-xs font-bold text-white uppercase tracking-wider">System Snapshot backups</span>
+            <span className="font-heading text-xs font-bold text-white uppercase tracking-wider">Backup history records (files unverified)</span>
             <button
-              onClick={async () => {
-                await createBackup();
-                alert("Backup snapshot initiated successfully.");
-              }}
+              disabled
               className="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-[10px] font-bold transition-all cursor-pointer font-mono"
             >
-              CREATE SNAPSHOT BACKUP
+              BACKUP PROVIDER UNAVAILABLE
             </button>
           </div>
 
@@ -837,11 +818,7 @@ export function AdminSettingsPage() {
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={async () => {
-                      if (confirm("Restore this database snapshot? This will replace current system states.")) {
-                        alert("Restore executed successfully.");
-                      }
-                    }}
+                    disabled title="Restore provider unavailable"
                     className="px-2 py-1 rounded bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 text-indigo-400 text-[10px] font-bold font-mono transition-all cursor-pointer"
                   >
                     RESTORE

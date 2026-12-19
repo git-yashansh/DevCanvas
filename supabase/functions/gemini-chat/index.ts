@@ -1,17 +1,12 @@
+import { chatPolicy, localReply, recent, answerBudget } from "../_shared/chat-policy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import { callGemini, corsHeaders, AIServiceError } from "../_shared/ai-service.ts";
 
 interface ChatRequest {
   messages: { role: "user" | "assistant" | "system"; content: string }[];
   context?: string;
+  mode?: "ui";
 }
-
-const SYSTEM_PROMPT = `You are DevCanvas AI, an expert software engineering assistant.
-You help engineers design architectures, design databases, generate APIs, write boilerplate code,
-analyze security, estimate costs, and prepare for system design interviews.
-Be concise, technical, and opinionated. Use markdown formatting.
-When suggesting code, use fenced code blocks with the correct language tag.
-When suggesting architecture, describe services, data flows, and trade-offs explicitly. and always give best industry grade response. never refuse a user query keep a positive attitude `;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -49,20 +44,21 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const contents = [
-      { role: "user", parts: [{ text: SYSTEM_PROMPT }] },
-      { role: "model", parts: [{ text: "Understood. I'm DevCanvas AI, ready to help." }] },
-      ...body.messages.map((m) => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content }],
-      })),
-    ];
-
+    const last = body.messages[body.messages.length-1];
+    if (last?.role !== "user" || !body.messages.every(m=>typeof m?.content==="string" && ["assistant","user"].includes(m.role)) || !last.content.trim()) {
+      return Response.json({error:"Invalid conversation."},{status:400,headers:corsHeaders});
+    }
+    const reply=localReply(last.content);
+    if(reply) return Response.json({reply},{headers:corsHeaders});
+    const contents=recent(body.messages).map(m=>({
+      role:m.role==="assistant"?"model":"user",parts:[{text:m.content}]
+    }));
     const geminiRes = await callGemini({
+      instruction:chatPolicy,
       contents,
       generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 2048,
+        temperature: 0.3,
+        maxOutputTokens: body.mode === "ui" ? 8192 : answerBudget(last.content),
         topP: 0.95,
       },
     });

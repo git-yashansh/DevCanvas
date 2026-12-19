@@ -1,558 +1,185 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  User,
-  Sliders,
-  CreditCard,
-  Lock,
-  LogOut,
-  ShieldAlert,
-  Check,
-  CheckCircle2,
-  Activity,
-  Calendar,
-  Mail,
-  UserCheck,
-  Clock
-} from "lucide-react";
-import { PageHeader } from "@/components/dashboard/page-header";
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Badge,
-  Separator,
-  Label
-} from "@ui/index";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowUpRight, Check, ChevronRight, CircleUserRound, Code2, FlaskConical, Layers3, LockKeyhole, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { initials } from "@utils/index";
+import { supabase } from "@/lib/supabase";
+import { choices, defaults, isolatedAvailable, preferenceKey, readPreferences, type Preferences } from "@/lib/preferences";
 import { useProjects } from "@/lib/queries/projects";
+import { useBuilderUsage } from "@/features/builder/usage";
+import "./settings.css";
 
-type SettingsTab = "account" | "preferences" | "billing" | "security";
+const tabs = [
+  { id:"account", label:"Profile", icon:CircleUserRound, intro:"How you appear in DevCanvas." },
+  { id:"preferences", label:"Generators", icon:SlidersHorizontal, intro:"Starting choices for new designs and exports." },
+  { id:"editor", label:"Code editor", icon:Code2, intro:"Adjust the editor for the way you read and write code." },
+  { id:"runner", label:"Tests & preview", icon:FlaskConical, intro:"Choose how checkpoints run and which results are kept." },
+  { id:"billing", label:"Workspace usage", icon:Layers3, intro:"Current totals across your saved projects." },
+  { id:"security", label:"Security", icon:LockKeyhole, intro:"Review your sign-in method and manage sessions." },
+];
+const labels:Record<string,string> = { postgresql:"PostgreSQL", mysql:"MySQL", sqlite:"SQLite", json:"JSON", yaml:"YAML",
+  browser:"Browser sandbox", isolated:"Offline container" };
 
-export function SettingsPage() {
-  const { user, profile, loading, error, signOut } = useAuth();
-  const navigate = useNavigate();
+function Row({title, note, children}:{title:string;note?:string;children:ReactNode}) {
+  return <div className="dc-pref-row"><div><strong>{title}</strong>{note && <p>{note}</p>}</div>{children}</div>;
+}
 
-  // Fetch real workspace projects
-  const { data: projects } = useProjects();
-
-  const projectsCount = projects?.length || 0;
-  const projectLimit = profile?.role === "admin" ? 100 : 5;
-  const projectsRemaining = Math.max(0, projectLimit - projectsCount);
-  const projectsPercent = Math.min(100, Math.round((projectsCount / projectLimit) * 100));
-
-  const artifactsCount = projects
-    ? projects.reduce((acc, project: any) => {
-        const hasArch = Boolean(project.architecture);
-        const hasDb = Boolean(project.database_schema);
-        const hasApi = Boolean(project.api_spec);
-        const hasSec = Boolean(project.security_report);
-        const hasDoc = Boolean(project.documentation);
-        const hasDeploy = Boolean(project.deployment_plan);
-        return acc + [hasArch, hasDb, hasApi, hasSec, hasDoc, hasDeploy].filter(Boolean).length;
-      }, 0)
-    : 0;
-  const artifactLimit = profile?.role === "admin" ? 500 : 20;
-  const artifactsRemaining = Math.max(0, artifactLimit - artifactsCount);
-  const artifactsPercent = Math.min(100, Math.round((artifactsCount / artifactLimit) * 100));
-
-  const securityCount = projects
-    ? projects.filter((project: any) => Boolean(project.security_report)).length
-    : 0;
-  const securityLimit = profile?.role === "admin" ? 100 : 5;
-  const securityRemaining = Math.max(0, securityLimit - securityCount);
-  const securityPercent = Math.min(100, Math.round((securityCount / securityLimit) * 100));
-
-  // Active Tab State
-  const [activeTab, setActiveTab] = useState<SettingsTab>("account");
-
-  // Developer Preferences States (Local-first persistence)
-  const [dbDialect, setDbDialect] = useState("postgres");
-  const [apiFormat, setApiFormat] = useState("rest");
-  const [archStyle, setArchStyle] = useState("microservices");
-  const [deployTarget, setDeployTarget] = useState("aws");
-  const [savedPreferences, setSavedPreferences] = useState(false);
-
-  // Load preferences on mount
-  useEffect(() => {
-    setDbDialect(localStorage.getItem("devcanvas_db_dialect") || "postgres");
-    setApiFormat(localStorage.getItem("devcanvas_api_format") || "rest");
-    setArchStyle(localStorage.getItem("devcanvas_arch_style") || "microservices");
-    setDeployTarget(localStorage.getItem("devcanvas_deploy_target") || "aws");
-  }, []);
-
-  // Handle saving Developer Preferences
-  function handleSavePreferences() {
-    localStorage.setItem("devcanvas_db_dialect", dbDialect);
-    localStorage.setItem("devcanvas_api_format", apiFormat);
-    localStorage.setItem("devcanvas_arch_style", archStyle);
-    localStorage.setItem("devcanvas_deploy_target", deployTarget);
-    setSavedPreferences(true);
-    setTimeout(() => setSavedPreferences(false), 3000);
-  }
-
-  // Format Member Since Date
-  const memberSince = profile?.created_at || user?.created_at
-    ? new Date(profile?.created_at || user?.created_at || "").toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long"
-      })
-    : "N/A";
-
-  // Format Last Sign In Date
-  const formatLastSignIn = (dateStr?: string) => {
-    if (!dateStr) return "N/A";
-    const date = new Date(dateStr);
-    const now = new Date();
-    const isToday = date.toDateString() === now.toDateString();
-
-    const timeStr = date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true
-    });
-
-    if (isToday) {
-      return `Today ${timeStr}`;
-    }
-
-    return `${date.toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric"
-    })}, ${timeStr}`;
-  };
-
-  // Sidebar Menu Items
-  const sidebarItems = [
-    { id: "account", label: "Profile & Account", icon: User },
-    { id: "preferences", label: "Developer Preferences", icon: Sliders },
-    { id: "billing", label: "Plan & Usage Limits", icon: CreditCard },
-    { id: "security", label: "Session & Security", icon: Lock }
+function Usage(){
+  const usage=useBuilderUsage();
+  const projects = useProjects();
+  if (projects.isError) return <button onClick={()=>projects.refetch()}>Retry loading usage</button>;
+  if (!projects.data) return <p>Loading projects…</p>;
+  const items = projects.data;
+  const categories = [
+    ["architecture","Architectures"],["database_schema","Database schemas"],["api_spec","API specifications"],
+    ["security_report","Security reports"],["documentation","Documentation"],["deployment_plan","Deployment plans"]
   ] as const;
+  const counts = categories.map(([key,label])=>({ label, count:items.filter(p=>!!p[key]).length }));
+  return <>
+    <div className="dc-counts"><div>Projects<b>{items.length}</b></div>
+      <div>Saved artifacts<b>{counts.reduce((n,c)=>n+c.count,0)}</b></div>
+      <div>Active projects<b>{items.filter(p=>p.status==="active").length}</b></div></div>
+    <h3>App builder today</h3>
+    {usage.data ? <>
+      <Row title="Messages" note="Initial build and successful AI edits across all projects. Resets at midnight UTC.">
+        <span>{usage.data.used} / {usage.data.limit ?? "Unlimited"}</span></Row>
+      <Row title="Reported Gemini tokens" note={"Includes generated attempts, retries and any provider reasoning tokens. "+(usage.data.unmetered?usage.data.unmetered+" builds have missing token data.":"")}>
+        <span>{usage.data.tokens.toLocaleString()} total</span></Row>
+      <Row title="Input / output"><span>{usage.data.input.toLocaleString()} / {usage.data.output.toLocaleString()}</span></Row>
+    </> : usage.isError ? <button onClick={()=>usage.refetch()}>Retry usage</button> : <p>Checking usage…</p>}
+    <h3>Projects by artifact</h3>
+    {counts.map(c=><Row key={c.label} title={c.label}><span>{c.count} of {items.length}</span></Row>)}
+    <Link to="/app/projects">Manage projects <ArrowUpRight/></Link>
+  </>;
+}
 
-  // Render Loading Skeleton State
-  if (loading) {
-    return (
-      <div className="w-full px-5 py-6 lg:px-8 animate-pulse">
-        <div className="h-9 w-40 bg-white/5 rounded-lg mb-2" />
-        <div className="h-4 w-80 bg-white/5 rounded-lg mb-8" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <div className="lg:col-span-1">
-            <div className="h-[220px] bg-[#0b0b0b] border border-white/10 rounded-xl" />
-          </div>
-          <div className="lg:col-span-3">
-            <div className="h-[440px] bg-[#0b0b0b] border border-white/10 rounded-xl" />
-          </div>
-        </div>
-      </div>
-    );
+export function SettingsPage(){
+  const {user,loading,error} = useAuth();
+  if (loading) return <div className="dc-settings" role="status">Loading settings…</div>;
+  if (!user) return <div className="dc-settings">{error || "Sign in to manage settings."}</div>;
+  return <Settings key={user.id} id={user.id}/>;
+}
+
+function Settings({id}:{id:string}) {
+  const { user, profile, signOut, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const [params,setParams] = useSearchParams();
+  const tab = tabs.find(item=>item.id===params.get("tab")) ?? tabs[0];
+  const [prefs,setPrefs] = useState(()=>readPreferences(id));
+  const [name,setName] = useState(profile?.full_name || user?.user_metadata?.full_name || "");
+  const [notice,notify] = useState("");
+  const [busy,setBusy] = useState(false);
+  const local = ["preferences","editor","runner"].includes(tab.id);
+  const date = (value?:string) => value ? new Date(value).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}) : "Unavailable";
+  function save(next:Preferences){
+    try {
+      localStorage.setItem(preferenceKey(id),JSON.stringify(next));
+      setPrefs(next);
+      notify("Saved on this browser");
+    } catch { notify("Storage unavailable. Allow site storage to save preferences."); }
   }
-
-  // Render Error Card State
-  if (error) {
-    return (
-      <div className="w-full px-5 py-6 lg:px-8">
-        <PageHeader title="Settings" description="Manage your DevCanvas environment." />
-        <Card className="mt-8 border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg">
-          <CardContent className="pt-8 flex flex-col items-center justify-center text-center p-8 space-y-4">
-            <ShieldAlert className="h-12 w-12 text-danger-400" />
-            <h3 className="text-lg font-semibold text-white">Error Loading Profile</h3>
-            <p className="text-sm text-neutral-400 max-w-md">{error}</p>
-            <Button variant="outline" onClick={() => window.location.reload()} className="border-white/10 hover:border-white/20 text-neutral-200">
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  function pick(key:keyof typeof choices,title:string,note:string,unit=""){
+    return <Row title={title} note={note}>
+      <select aria-label={title} value={prefs[key]} onChange={e=>save({...prefs,[key]:e.target.value})}>
+        {choices[key].map(value=><option key={value} value={value} disabled={value==="isolated" && !isolatedAvailable}>
+          {labels[value] ?? value}{unit}
+        </option>)}
+      </select>
+    </Row>;
   }
-
-  return (
-    <div className="w-full px-5 py-6 lg:px-8">
-      <PageHeader
-        title="Settings"
-        description="Manage your DevCanvas environment, developer defaults, connected keys, and account preferences."
-      />
-
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-4">
-        {/* Sidebar tabs (Navigation) */}
-        <div className="lg:col-span-1">
-          <Card className="border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg p-2">
-            <div className="flex flex-row overflow-x-auto gap-1 pb-2 lg:pb-0 lg:flex-col lg:overflow-x-visible">
-              {sidebarItems.map((item) => {
-                const IsActive = activeTab === item.id;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex items-center gap-3 shrink-0 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-300 ${
-                      IsActive
-                        ? "bg-white/10 text-white border border-white/10 shadow-md"
-                        : "text-neutral-400 hover:bg-white/5 hover:text-neutral-200 border border-transparent"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
-
-        {/* Form Content Area */}
-        <div className="lg:col-span-3 min-h-[480px]">
-          <AnimatePresence mode="wait">
-            {activeTab === "account" && (
-              <motion.div
-                key="account"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-6"
-              >
-                <Card className="border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg relative overflow-hidden">
-                  <CardHeader className="border-b border-white/5 pb-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-5 justify-between">
-                      <div className="flex items-center gap-4">
-                        <Avatar className="h-20 w-20 border-2 border-white/10">
-                          {profile?.avatar_url ? (
-                            <AvatarImage src={profile.avatar_url} />
-                          ) : null}
-                          <AvatarFallback className="bg-white/5 text-neutral-200 text-2xl font-bold">
-                            {initials(profile?.full_name || user?.email || "User")}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <CardTitle className="text-2xl font-bold text-white tracking-tight">
-                            {profile?.full_name || user?.email?.split("@")[0] || "Developer"}
-                          </CardTitle>
-                          <p className="mt-1 text-sm text-neutral-400">{user?.email}</p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2 items-center">
-                        <Badge variant="outline" className="bg-white/5 border-white/15 text-neutral-300 capitalize flex gap-1.5 items-center px-3 py-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-neutral-400" />
-                          {profile?.role || "User"}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-6 relative">
-                    {/* Read-Only Grid of Premium Information Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-24">
-                      <div className="space-y-1 p-4 rounded-xl border border-white/5 bg-[#121212]/30">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-widest">
-                          <User className="h-3.5 w-3.5" />
-                          <span>Username</span>
-                        </div>
-                        <p className="text-base text-neutral-200 font-medium">
-                          {profile?.full_name || user?.email?.split("@")[0] || "N/A"}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1 p-4 rounded-xl border border-white/5 bg-[#121212]/30">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-widest">
-                          <Mail className="h-3.5 w-3.5" />
-                          <span>Email</span>
-                        </div>
-                        <p className="text-base text-neutral-200 font-medium break-all">
-                          {user?.email || "N/A"}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1 p-4 rounded-xl border border-white/5 bg-[#121212]/30">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-widest">
-                          <UserCheck className="h-3.5 w-3.5" />
-                          <span>Role</span>
-                        </div>
-                        <p className="text-base text-neutral-200 font-medium capitalize">
-                          {profile?.role || "User"}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1 p-4 rounded-xl border border-white/5 bg-[#121212]/30">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-widest">
-                          <Calendar className="h-3.5 w-3.5" />
-                          <span>Member Since</span>
-                        </div>
-                        <p className="text-base text-neutral-200 font-medium">
-                          {memberSince}
-                        </p>
-                      </div>
-
-                      <div className="space-y-1 p-4 rounded-xl border border-white/5 bg-[#121212]/30 md:col-span-2">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-widest">
-                          <Clock className="h-3.5 w-3.5" />
-                          <span>Last Login</span>
-                        </div>
-                        <p className="text-base text-neutral-200 font-medium">
-                          {formatLastSignIn(user?.last_sign_in_at)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Premium Logout Button placed at bottom-right of the card */}
-                    <div className="absolute bottom-6 right-6">
-                      <Button
-                        onClick={async () => {
-                          await signOut();
-                          navigate("/");
-                        }}
-                        className="bg-transparent border border-white/20 hover:border-orange-500 hover:text-orange-400 hover:shadow-[0_0_15px_rgba(249,115,22,0.25)] hover:-translate-y-0.5 transition-all duration-300 text-neutral-300 px-5 py-2 font-medium rounded-xl flex items-center gap-2"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        <span>Logout</span>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
-            {activeTab === "preferences" && (
-              <motion.div
-                key="preferences"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Card className="border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg">
-                  <CardHeader className="border-b border-white/5 pb-6">
-                    <CardTitle className="text-xl font-semibold text-white">Developer Preferences</CardTitle>
-                    <p className="text-sm text-neutral-400 mt-1">
-                      Configure your default workspace preferences for database generation, APIs, and microservices architecture blueprints.
-                    </p>
-                  </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                      <div className="space-y-2.5">
-                        <Label htmlFor="dbDialect" className="text-neutral-300">Default Database Dialect</Label>
-                        <select
-                          id="dbDialect"
-                          value={dbDialect}
-                          onChange={(e) => setDbDialect(e.target.value)}
-                          className="w-full rounded-lg border border-white/10 bg-surface px-3 py-2 text-sm text-white focus:border-primary-500/50 focus:outline-none"
-                        >
-                          <option value="postgres">PostgreSQL (Recommended)</option>
-                          <option value="mysql">MySQL</option>
-                          <option value="sqlite">SQLite</option>
-                          <option value="mongodb">MongoDB (NoSQL)</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        <Label htmlFor="apiFormat" className="text-neutral-300">Preferred API Specification</Label>
-                        <select
-                          id="apiFormat"
-                          value={apiFormat}
-                          onChange={(e) => setApiFormat(e.target.value)}
-                          className="w-full rounded-lg border border-white/10 bg-surface px-3 py-2 text-sm text-white focus:border-primary-500/50 focus:outline-none"
-                        >
-                          <option value="rest">REST API (OpenAPI 3.0)</option>
-                          <option value="graphql">GraphQL (Queries & Schema)</option>
-                          <option value="grpc">gRPC (Protocol Buffers)</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        <Label htmlFor="archStyle" className="text-neutral-300">Default Architecture Style</Label>
-                        <select
-                          id="archStyle"
-                          value={archStyle}
-                          onChange={(e) => setArchStyle(e.target.value)}
-                          className="w-full rounded-lg border border-white/10 bg-surface px-3 py-2 text-sm text-white focus:border-primary-500/50 focus:outline-none"
-                        >
-                          <option value="microservices">Microservices (Decoupled)</option>
-                          <option value="monolith">Modular Monolith</option>
-                          <option value="serverless">Serverless Architecture</option>
-                        </select>
-                      </div>
-
-                      <div className="space-y-2.5">
-                        <Label htmlFor="deployTarget" className="text-neutral-300">Default Deployment Blueprint</Label>
-                        <select
-                          id="deployTarget"
-                          value={deployTarget}
-                          onChange={(e) => setDeployTarget(e.target.value)}
-                          className="w-full rounded-lg border border-white/10 bg-surface px-3 py-2 text-sm text-white focus:border-primary-500/50 focus:outline-none"
-                        >
-                          <option value="aws">AWS (ECS / RDS)</option>
-                          <option value="vercel">Vercel (Serverless Functions)</option>
-                          <option value="supabase">Supabase (PostgreSQL & Edge Functions)</option>
-                          <option value="docker">Docker Compose (Self-Hosted)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-white/5 pt-6">
-                      <p className="text-xs text-neutral-500">
-                        Preferences will apply dynamically as default selections for new blueprint generation runs.
-                      </p>
-                      <Button variant="gradient" onClick={handleSavePreferences}>
-                        {savedPreferences ? (
-                          <><Check className="h-4 w-4 mr-2" />Preferences Saved</>
-                        ) : (
-                          "Save Preferences"
-                        )}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
-            {/* API Integrations tab content removed by user request */}
-
-            {activeTab === "billing" && (
-              <motion.div
-                key="billing"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-6"
-              >
-                {/* Current plan detail card */}
-                <Card className="border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg">
-                  <CardHeader className="border-b border-white/5 pb-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-xl font-semibold text-white">Plan & Usage Limits</CardTitle>
-                        <p className="text-sm text-neutral-400 mt-1">
-                          Review your subscription quotas and track resources consumed in this billing cycle.
-                        </p>
-                      </div>
-                      <Badge variant="accent" className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wider">
-                        {profile?.role === "admin" ? "Team / Enterprise" : "Hobby Free"}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
-                    {/* Usage Progress bars */}
-                    <div className="space-y-5">
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="font-medium text-neutral-200">Projects Quota</span>
-                          <span className="text-neutral-400">
-                            {projectsCount} / {projectLimit} projects ({projectsRemaining} remaining){" "}
-                            <span className="text-xs text-primary-400">({projectsPercent}%)</span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-primary-500 to-accent-500 rounded-full" style={{ width: `${projectsPercent}%` }} />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="font-medium text-neutral-200">Generated Engineering Artifacts</span>
-                          <span className="text-neutral-400">
-                            {artifactsCount} / {artifactLimit} artifacts ({artifactsRemaining} remaining){" "}
-                            <span className="text-xs text-primary-400">({artifactsPercent}%)</span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-primary-500 to-accent-500 rounded-full" style={{ width: `${artifactsPercent}%` }} />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="font-medium text-neutral-200">Security Scans & Threat Models</span>
-                          <span className="text-neutral-400">
-                            {securityCount} / {securityLimit} scans ({securityRemaining} remaining){" "}
-                            <span className="text-xs text-primary-400">({securityPercent}%)</span>
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                          <div className="h-full bg-gradient-to-r from-primary-500 to-accent-500 rounded-full" style={{ width: `${securityPercent}%` }} />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border border-white/10 bg-[#121212]/50 rounded-xl p-4 mt-6">
-                      <div className="flex items-center gap-3">
-                        <Activity className="h-5 w-5 text-neutral-400" />
-                        <div>
-                          <p className="text-sm font-medium text-white">Need higher quotas?</p>
-                          <p className="text-xs text-neutral-400 font-normal">Upgrade to Pro/Team plan for infinite generations, priority queue, and SSO.</p>
-                        </div>
-                      </div>
-                      <Button variant="outline" onClick={() => navigate("/")} className="shrink-0 border-white/10 hover:border-white/20 text-neutral-200">
-                        View Pricing Plans
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
-            {activeTab === "security" && (
-              <motion.div
-                key="security"
-                initial={{ opacity: 0, x: 12 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-6"
-              >
-                {/* Danger zone actions */}
-                <Card className="border border-white/10 bg-[#0b0b0b] backdrop-blur-md shadow-lg">
-                  <CardHeader className="border-b border-white/5 pb-6">
-                    <CardTitle className="text-xl font-semibold text-white">Security & Active Sessions</CardTitle>
-                    <p className="text-sm text-neutral-400 mt-1">
-                      Manage authentication sessions, login status, and perform general danger zone actions.
-                    </p>
-                  </CardHeader>
-                  <CardContent className="pt-6 space-y-6">
-                    <div className="rounded-xl border border-white/10 bg-[#121212]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-white border border-white/10">
-                          <CheckCircle2 className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-white">Current Active Session</p>
-                          <p className="text-xs text-neutral-400">Authenticated via email login</p>
-                        </div>
-                      </div>
-                      <Button variant="outline" className="border-white/10 hover:border-orange-500 hover:text-orange-400 hover:shadow-[0_0_15px_rgba(249,115,22,0.25)] hover:-translate-y-0.5 transition-all duration-300 text-neutral-200" onClick={async () => { await signOut(); navigate("/"); }}>
-                        Sign Out Session
-                      </Button>
-                    </div>
-
-                    <div className="rounded-xl border border-white/10 bg-[#121212]/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-6">
-                      <div className="flex items-center gap-3.5">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-neutral-400 border border-white/10">
-                          <ShieldAlert className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-white">Danger Zone: Delete Account</p>
-                          <p className="text-xs text-neutral-400">Permanently delete your profile workspace and all generated schemas, diagrams, and projects.</p>
-                        </div>
-                      </div>
-                      <Button variant="danger" className="bg-[#0b0b0b] border border-white/20 hover:border-danger-500 hover:text-danger-400 transition-colors text-white">
-                        Delete Account
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
+  function toggle(key:"wrap"|"numbers"|"coverage"|"follow"|"storeLogs", title:string,note:string){
+    return <Row title={title} note={note}><button className="dc-switch" role="switch" aria-label={title} aria-checked={prefs[key]}
+      onClick={()=>save({...prefs,[key]:!prefs[key]})}><span/></button></Row>;
+  }
+  async function action(work:()=>Promise<string>){
+    setBusy(true); notify("");
+    try { notify(await work()); }
+    catch(e){ notify(e instanceof Error ? e.message : "Could not save changes. Please retry."); }
+    finally { setBusy(false); }
+  }
+  async function rename(){
+    const full_name = name.trim();
+    const {error} = await supabase.auth.updateUser({data:{full_name}});
+    if(error) throw error;
+    const result = await supabase.from("profiles").update({full_name}).eq("id",id).select("id").single();
+    if(result.error) throw Error("Account updated. Profile sync failed. Retry saving.");
+    await refreshProfile();
+    setName(full_name);
+    return "Profile saved";
+  }
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || "Developer";
+  return <main className="dc-settings">
+    <header><div><h1>Settings</h1><p>Manage your account and workspace.</p></div>
+      <Link to="/app/code">Code workspace <ArrowUpRight/></Link></header>
+    <div className="dc-settings-grid">
+      <nav aria-label="Settings sections">{tabs.map(({id:key,label,icon:Icon})=>
+        <button key={key} aria-current={tab.id===key?"page":undefined} onClick={()=>{notify("");setParams({tab:key});}}>
+          <Icon/>{label}<ChevronRight/></button>)}</nav>
+      <section>
+        <div className="dc-section-head"><div><h2>{tab.label}</h2><p>{tab.intro}</p></div>
+          {local && <small>On this browser</small>}</div>
+        {tab.id==="account" && <>
+          <div className="dc-identity">
+            {profile?.avatar_url ? <img src={profile.avatar_url} referrerPolicy="no-referrer" alt=""/> : <b>{displayName[0].toUpperCase()}</b>}
+            <div><h3>{displayName}</h3><p>{user?.email}</p></div>
+          </div>
+          <form onSubmit={e=>{e.preventDefault();void action(rename);}}>
+            <label htmlFor="dc-name">Display name</label>
+            <div><input id="dc-name" autoComplete="name" required maxLength={70} value={name} onChange={e=>{setName(e.target.value);notify("");}}/>
+              <button className="dc-save" disabled={busy || !name.trim() || name.trim()===profile?.full_name}><Check/>Save name</button></div>
+          </form>
+          <Row title="Account role"><span>{profile?.role ?? "Unavailable"}</span></Row>
+          <Row title="Member since"><span>{date(profile?.created_at || user?.created_at)}</span></Row>
+          <Row title="Email verification"><span>{user?.email_confirmed_at ? "Verified" : "Pending"}</span></Row>
+        </>}
+        {tab.id==="preferences" && <>
+          <h3>System design</h3>
+          {pick("architecture","Architecture style","Used when your architecture brief leaves the style open.")}
+          {pick("deployment","Deployment target","Preferred infrastructure for the architecture generator.")}
+          <h3>Data & interfaces</h3>
+          {pick("dialect","Database dialect","Starting SQL dialect in Database Designer.")}
+          {pick("api","OpenAPI quick download","File format for the API preview download button.")}
+        </>}
+        {tab.id==="editor" && <>
+          <pre className="dc-code-sample" style={{fontSize:prefs.font+"px",whiteSpace:prefs.wrap?"pre-wrap":"pre"}}>{["export function build(project) {"," ".repeat(Number(prefs.indent))+"return project.artifacts.filter(item => item.ready);","}"].map((line,i)=>
+            <div key={i}>{prefs.numbers && <span>{i+1}   </span>}{line}</div>)}</pre>
+          {pick("font","Font size","Code workspace editor text."," px")}
+          {pick("indent","Indentation","Width of each indentation level."," spaces")}
+          {toggle("wrap","Wrap long lines","Keep long lines inside the editor.")}
+          {toggle("numbers","Line numbers","Show the line number gutter.")}
+        </>}
+        {tab.id==="runner" && <>
+          <h3>Execution</h3>
+          {pick("runner","Test environment",isolatedAvailable ? "Offline containers have 1 CPU and 768 MB of memory. Browser runs have network access." :
+            "This deployment supports network-enabled browser runs. Offline containers require the isolated runner service.")}
+          {pick("timeout","Test timeout","Includes startup and dependency installation."," seconds")}
+          {pick("preview","Preview lifetime","Stop the browser preview automatically."," minutes")}
+          {toggle("coverage","Code coverage","Collect Istanbul coverage by default for new runs.")}
+          <h3>Console & privacy</h3>
+          {toggle("follow","Follow output","Scroll to the latest output while running.")}
+          {toggle("storeLogs","Save detailed reports","Include console output, failures and coverage in future test history. Turn off to retain only status and totals.")}
+        </>}
+        {tab.id==="billing" && <Usage/>}
+        {tab.id==="security" && <>
+          <Row title="Sign-in providers"><span>{user?.identities?.map(i=>i.provider).join(", ") || user?.app_metadata?.provider || "Unavailable"}</span></Row>
+          <Row title="Last sign-in"><span>{date(user?.last_sign_in_at)}</span></Row>
+          <Row title="Other sessions" note="Revoke other sessions while keeping this browser signed in.">
+            <button disabled={busy} onClick={()=>{ if(confirm("Sign out other sessions?")) void action(async()=>{
+              const {error}=await supabase.auth.signOut({scope:"others"});
+              if(error) throw error;
+              return "Other sessions revoked. Existing access tokens may remain active until expiry.";
+            }); }}>Sign out others</button>
+          </Row>
+          <Row title="Sign out everywhere" note="Includes this browser.">
+            <button className="dc-danger" disabled={busy} onClick={()=>{if(confirm("Sign out of DevCanvas everywhere?")) void action(async()=>{
+              await signOut(); navigate("/"); return "";
+            });}}>Sign out</button>
+          </Row>
+        </>}
+        {local && <footer><span>Changes save automatically.</span><button onClick={()=>{
+          if(confirm("Reset generator, editor and runner preferences on this browser?")) save({...defaults});
+        }}><RotateCcw/>Reset all preferences</button></footer>}
+        <p role="status">{busy ? "Saving…" : notice}</p>
+      </section>
     </div>
-  );
+  </main>;
 }

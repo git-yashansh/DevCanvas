@@ -19,19 +19,19 @@ export function PageHeader({ title, description, actions, className }: PageHeade
 
     const words = wordsRef.current.querySelectorAll(".hero-word");
     if (words && words.length > 0) {
-      gsap.fromTo(
+      const entrance = gsap.fromTo(
         words,
-        { opacity: 0, y: 20, filter: "blur(10px)" },
+        { opacity: 0, y: 20 },
         {
           opacity: 1,
           y: 0,
-          filter: "blur(0px)",
           duration: 0.6,
           stagger: 0.08,
           ease: "power3.out",
           delay: 0.15,
         }
       );
+      return () => { entrance.revert(); };
     }
   }, [title]);
 
@@ -44,13 +44,14 @@ export function PageHeader({ title, description, actions, className }: PageHeade
     >
       <div>
         <h1
+          aria-label={title}
           ref={wordsRef}
           className="font-heading text-3xl sm:text-4xl lg:text-5xl font-medium tracking-wide leading-tight"
         >
           {words.map((word, i) => (
             <span
               key={i}
-              className="hero-word inline-block mr-2 text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-100 to-neutral-300"
+              className="hero-word inline-block max-w-full break-words mr-2 text-transparent bg-clip-text bg-gradient-to-r from-white via-neutral-100 to-neutral-300"
             >
               {word}
             </span>

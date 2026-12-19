@@ -98,9 +98,9 @@ export function Pricing() {
               viewport={{ once: true }}
               transition={{ delay: i * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
-                "relative flex flex-col overflow-hidden rounded-2xl border p-7 backdrop-blur-xl shadow-2xl transition-all duration-300",
+                "landing-plan relative flex flex-col overflow-hidden rounded-2xl border p-7 transition-colors duration-200",
                 plan.highlighted
-                  ? "border-primary-500/50 bg-[#0c0a1d]/90 shadow-primary-500/20"
+                  ? "landing-plan-featured border-primary-500/50"
                   : "border-white/12 bg-[#090715]/85 hover:border-white/20 hover:bg-[#0c0a1d]/90",
               )}
             >

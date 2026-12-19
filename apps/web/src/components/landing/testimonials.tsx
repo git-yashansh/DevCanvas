@@ -1,9 +1,6 @@
-import { useEffect, useRef } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useCardReveal } from "./use-card-reveal";
 import { Quote } from "lucide-react";
 
-gsap.registerPlugin(ScrollTrigger);
 
 const testimonials = [
   {
@@ -57,22 +54,7 @@ const testimonials = [
 ];
 
 export function Testimonials() {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".testimonial-card",
-        { opacity: 0, y: 36, filter: "blur(4px)" },
-        {
-          opacity: 1, y: 0, filter: "blur(0px)",
-          duration: 0.6, ease: "power3.out",
-          stagger: { amount: 0.5, from: "start" },
-          scrollTrigger: { trigger: ".testimonials-grid", start: "top 85%", once: true },
-        },
-      );
-    }, sectionRef);
-    return () => ctx.revert();
-  }, []);
+  const sectionRef = useCardReveal(".testimonials-grid", ".testimonial-card", "bottom");
 
   return (
     <section id="testimonials" ref={sectionRef} className="relative py-32">

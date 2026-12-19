@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error: null,
   });
 
-  async function loadProfile(userId: string) {
+  async function loadProfile(userId: string, isCurrent = () => true) {
     const { data, error } = await supabase
       .from("profiles")
       .select("id, email, full_name, avatar_url, role, status, last_seen, created_at, updated_at, tour_completed, tour_skipped, tour_eligible")
@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (error) {
-      setState((prev) => ({ ...prev, error: error.message }));
+      if (isCurrent()) setState((prev) => ({ ...prev, error: error.message }));
       return null;
     }
     const profile = data as Profile | null;
@@ -73,26 +73,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const session = data.session;
-      (async () => {
-        const profile = session?.user ? await loadProfile(session.user.id) : null;
-        setState({
-          session,
-          user: session?.user ?? null,
-          profile,
-          loading: false,
-          error: null,
-        });
-      })();
-    });
-
+    // INITIAL_SESSION covers restoration. A second getSession races that event.
+    let revision = 0;
+    let pending: number | undefined;
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      (async () => {
-        if (session?.user && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
+      window.clearTimeout(pending);
+      const current = ++revision;
+      const isCurrent = () => revision === current;
+      if (!session?.user) {
+        setState({ session: null, user: null, profile: null, loading: false, error: null });
+        return;
+      }
+
+      // Let Supabase release its auth lock before making profile requests.
+      const syncProfile = async () => {
+        if (!isCurrent()) return;
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
           await supabase.from("profiles").upsert(
             {
               id: session.user.id,
@@ -105,18 +101,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             },
             { onConflict: "id", ignoreDuplicates: false },
           );
+          if (!isCurrent()) return;
         }
-        const profile = session?.user ? await loadProfile(session.user.id) : null;
-        setState({
-          session,
-          user: session?.user ?? null,
-          profile,
-          loading: false,
-          error: null,
+        const profile = await loadProfile(session.user.id, isCurrent);
+        if (isCurrent()) {
+          setState({ session, user: session.user, profile, loading: false, error: null });
+        }
+      };
+      pending = window.setTimeout(() => {
+        void syncProfile().catch(error => {
+          if (!isCurrent()) return;
+          setState({
+            session, user: session.user, profile: null, loading: false,
+            error: error instanceof Error ? error.message : "Failed to load profile",
+          });
         });
-      })();
+      }, 0);
     });
 
+    return () => {
+      revision++;
+      window.clearTimeout(pending);
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   // Online User Tracking: Heartbeat last_seen timestamp update every 2 minutes
@@ -158,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const getClientGeo = async () => {
           try {
-            const geoRes = await fetch("https://ipapi.co/json/");
+            const geoRes = await fetch("https://ipapi.co/json/", { signal: AbortSignal.timeout(3000) });
             if (geoRes.ok) {
               const geoData = await geoRes.json();
               return {
@@ -173,7 +180,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ip: "127.0.0.1", country: "United States", city: "Unknown" };
         };
 
-        const geo = await getClientGeo();
+        const [geo, { data: userProfile }] = await Promise.all([
+          getClientGeo(),
+          supabase.from("profiles").select("id").eq("email", email).maybeSingle(),
+        ]);
         const clientInfo = parserUA(window.navigator.userAgent);
 
         // 1. Check IP Blocks
@@ -188,12 +198,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         // 2. Check Lockouts
-        const { data: userProfile } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("email", email)
-          .maybeSingle();
-
         if (userProfile?.id) {
           const { data: lockout } = await supabase
             .from("account_lockouts")
@@ -255,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const sessionId = data.session.access_token.slice(-36);
 
           // Success login history
-          await supabase.from("login_history").insert({
+          const historyWrite = supabase.from("login_history").insert({
             user_id: data.session.user.id,
             email: data.session.user.email ?? "",
             username: profile?.full_name || null,
@@ -270,7 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
 
           // Active session
-          await supabase.from("active_sessions").insert({
+          const sessionWrite = supabase.from("active_sessions").insert({
             user_id: data.session.user.id,
             session_id: sessionId,
             device: clientInfo.device,
@@ -282,6 +286,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             last_activity: new Date().toISOString(),
             status: "active"
           });
+
+          await Promise.all([historyWrite, sessionWrite]);
 
           // Impossible travel check
           const { data: lastLogins } = await supabase

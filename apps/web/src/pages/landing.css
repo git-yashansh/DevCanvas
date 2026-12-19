@@ -1,0 +1,118 @@
+.original-landing [data-paused] .landing-particle-layer {
+  animation-play-state: paused;
+}
+
+.original-landing {
+  background-color: #06040f;
+  --font-heading: "Anthropic Serif", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --color-background: #09090b;
+  --color-surface: #111827;
+  --color-surface-2: #0f172a;
+  --color-border: #27272a;
+}
+
+.original-landing .landing-band,
+.original-landing #security {
+  background:
+    linear-gradient(#06040f, transparent 18% 82%, #06040f),
+    radial-gradient(ellipse 60% 65% at 12% 42%, #174aaf40, transparent),
+    radial-gradient(ellipse 55% 65% at 92% 60%, #6d38d638, transparent),
+    linear-gradient(#95adff0c 1px, transparent 1px) center / 44px 44px,
+    linear-gradient(90deg, #95adff0c 1px, transparent 1px) center / 44px 44px,
+    #06040f;
+}
+
+.original-landing footer {
+  background:
+    radial-gradient(ellipse 74% 95% at 50% 110%, #323eaa59, transparent),
+    linear-gradient(#06040f, transparent 60%),
+    radial-gradient(circle, #93adff30 1px, transparent 1.5px) center / 18px 18px,
+    #06040f;
+}
+
+.original-landing .liquid-glass, .original-landing .glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: rgba(20, 19, 32, .85); }
+
+/* Preserve the first tool as the original reference card. */
+.original-landing .feature-tool:not(:first-child) {
+  background: radial-gradient(ellipse at 95% 0%, color-mix(in srgb,var(--tool-accent) 14%,transparent),transparent 65%), #10111b;
+  min-width: 0;
+}
+.original-landing .feature-tool:not(:first-child) .feature-example {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff19;
+  background: #080a12;
+}
+.feature-tool:not(:first-child) .feature-example span {
+  padding: .5rem .85rem;
+  border-bottom: 1px solid #ffffff12;
+  background: #ffffff05;
+}
+.feature-tool:not(:first-child) .feature-example span::after {
+  content: "";
+  margin-left: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: -9px 0 #ffffff38, -18px 0 #ffffff38;
+}
+.feature-tool:not(:first-child) .feature-example pre {
+  margin: .8rem;
+  padding-left: .75rem;
+  border-left: 2px solid var(--tool-accent);
+}
+.original-landing :is(.step-card > :last-child, .testimonial-card, .landing-plan, .landing-question, #security .glass-strong) {
+  background: linear-gradient(135deg, #181b2c, #0d0e19 75%);
+  border-color: #b4c5ff30;
+  box-shadow: inset 0 1px #ffffff08, 0 10px 24px #03020a30;
+}
+.original-landing #security :is(.bg-surface-2,.bg-surface) {
+  background: #090d19;
+  border-color: #93b7ff26;
+  border-radius: 12px;
+}
+.original-landing #security .bg-surface {
+  background: linear-gradient(160deg,#122838,#101221);
+  padding-inline: .4rem;
+}
+.original-landing .step-card > :last-child {
+  border-left: 3px solid #969cff;
+  padding: clamp(1rem,3vw,1.6rem);
+}
+.original-landing .step-card:nth-child(2) > :last-child { border-left-color: #62bef7 }
+.original-landing .step-card:nth-child(3) > :last-child { border-left-color: #5fdcc2 }
+.original-landing .step-card p, .original-landing .testimonial-card p { color: #c3c9df }
+.original-landing .testimonial-card > svg { color: #999eff }
+.original-landing .testimonial-card > div:last-child {
+  padding-top: 1rem;
+  border-top: 1px solid #ffffff18;
+}
+.original-landing .landing-plan-featured {
+  background: radial-gradient(ellipse 110% 50% at 50% 0%, #383680, transparent), #121329;
+  border-color: #989aff;
+  box-shadow: 0 10px 36px #454bd42b;
+}
+.original-landing .landing-plan ul {
+  border-top: 1px solid #ffffff24;
+  padding-top: 1.25rem;
+}
+.original-landing .landing-question { border-radius: 12px }
+.original-landing .landing-question:has([aria-expanded=true]) {
+  background: linear-gradient(110deg,#1b2142,#101122);
+  border-color: #868bfa96;
+}
+.original-landing .landing-question button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: -3px;
+}
+.original-landing .landing-question svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  margin-left: .75rem;
+  border-radius: 50%;
+  color: #c1c7ff;
+  background: #9aa5ff1c;
+}

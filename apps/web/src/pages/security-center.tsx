@@ -1,47 +1,16 @@
+import smudgeTexture from "@/styles/smudge.png";
+import generatorGrainTexture from "@/styles/generator-grain.png";
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ShieldCheck,
-  Loader2,
-  AlertCircle,
-  Sparkles,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  ChevronDown,
-  ChevronRight,
-  TrendingUp,
-  Clock,
-  Zap,
-  Save,
-  Check,
-  Download,
-  Server,
-  Database,
-  Cpu,
-  HardDrive,
-  Cloud,
-  Globe,
-  Layers,
-  Shield,
-  FileCode,
-  ListFilter
-} from "lucide-react";
+import { ShieldCheck, AlertCircle, Sparkles, RefreshCw, Info, Save, Check, Download, Server, Database, Globe, Shield, FileCode, ListFilter } from "lucide-react";
 import { Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@ui/index";
 import { PageHeader } from "@/components/dashboard/page-header";
-import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { useAIQueue } from "@/lib/ai-queue-context";
 import { cn } from "@utils/index";
 import { AILoader } from "@/components/dashboard/AILoader";
-import type {
-  SecurityAnalysis,
-  SecurityFinding,
-  Severity,
-  OwaspStatus,
-} from "@/lib/types/security";
+import type { SecurityAnalysis } from "@/lib/types/security";
 
 const GRADE_COLORS: Record<string, string> = {
   "A+": "text-success-400",
@@ -271,19 +240,6 @@ const COMPLIANCE_ITEMS = [
   { standard: "PCI DSS v4.0", status: "Warning", progress: 74, scope: "Payment processing security, SSL edge ciphers, webhook tests", recs: "Enforce webhook signature validation and disable legacy TLS fallback ciphers." }
 ];
 
-const CATEGORY_SCORES = [
-  { name: "Authentication", score: 92, status: "Secure", color: "bg-emerald-500" },
-  { name: "Authorization", score: 85, status: "Secure", color: "bg-emerald-500" },
-  { name: "Encryption", score: 88, status: "Secure", color: "bg-emerald-500" },
-  { name: "Network Security", score: 90, status: "Secure", color: "bg-emerald-500" },
-  { name: "API Security", score: 84, status: "Secure", color: "bg-emerald-500" },
-  { name: "Infrastructure", score: 89, status: "Secure", color: "bg-emerald-500" },
-  { name: "Secrets Management", score: 75, status: "Needs Improvement", color: "bg-warning-500" },
-  { name: "Compliance", score: 86, status: "Secure", color: "bg-emerald-500" },
-  { name: "Logging & Audit", score: 80, status: "Needs Improvement", color: "bg-warning-500" },
-  { name: "Monitoring", score: 78, status: "Needs Improvement", color: "bg-warning-500" }
-];
-
 const RISK_FINDINGS = [
   { title: "JWT Signature Validation Bypass", level: "Critical", likelihood: "Possible", impact: "Severe", priority: "P0", component: "Authentication Engine", status: "Open" },
   { title: "Plaintext DB Ingress Transport Config", level: "High", likelihood: "Likely", impact: "Major", priority: "P1", component: "PostgreSQL Database", status: "Open" },
@@ -304,7 +260,6 @@ const EXAMPLE_PROMPTS = [
 
 export function SecurityCenterPage() {
   const [searchParams] = useSearchParams();
-  const { session } = useAuth();
   const aiQueue = useAIQueue();
   const [prompt, setPrompt] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
@@ -351,7 +306,7 @@ export function SecurityCenterPage() {
       const { error: dbError } = await supabase
         .from("projects")
         .update({ security_report: analysis })
-        .eq("id", projectId);
+        .eq("id", projectId).select("id").single();
 
       if (dbError) throw dbError;
 
@@ -363,7 +318,7 @@ export function SecurityCenterPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      console.error(err);
+      setError("Could not save this result to your project. Please retry.");
     } finally {
       setSaving(false);
     }
@@ -372,6 +327,7 @@ export function SecurityCenterPage() {
   async function handleAnalyze(text?: string) {
     const input = (text ?? prompt).trim();
     if (!input || analyzing) return;
+    if (input.length < 10) { setError("Describe your project in at least 10 characters."); return; }
     setError(null);
     setAnalyzing(true);
     setFinishedLoading(false);
@@ -457,12 +413,7 @@ export function SecurityCenterPage() {
   }, [prompt]);
 
   return (
-    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-screen">
-      {/* Page-level white tilted grid background */}
-      <div 
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-0"
-        style={{ transform: "rotate(-12deg) scale(2.2)", transformOrigin: "center center" }}
-      />
+    <div className="relative w-full px-5 py-6 lg:px-8 overflow-hidden min-h-full">
       <PageHeader
         title="Security Center"
         description="Describe your application stack and get an OWASP-aligned security analysis with actionable remediation."
@@ -470,7 +421,7 @@ export function SecurityCenterPage() {
           analysis ? (
             <div className="flex gap-2 relative">
               {projectId && (
-                <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
+                <Button variant="outline" size="sm" hidden={!projectId} onClick={handleSave} disabled={saving}>
                   {saved ? <Check className="h-4 w-4 text-success-400" /> : <Save className="h-4 w-4" />}
                   {saved ? "Saved" : saving ? "Saving..." : "Save to Project"}
                 </Button>
@@ -524,7 +475,6 @@ export function SecurityCenterPage() {
             className="absolute inset-0 z-30 pointer-events-none transition-opacity duration-300 group-hover:opacity-75 opacity-50"
             style={{
               background: "linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 80%, rgba(255,255,255,0.05) 100%)",
-              backdropFilter: "blur(2px)",
             }}
           />
 
@@ -540,7 +490,8 @@ export function SecurityCenterPage() {
           <div
             className="absolute inset-0 opacity-20 mix-blend-overlay z-10 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+              backgroundSize: "contain",
+              backgroundImage: `url(${generatorGrainTexture})`,
             }}
           />
 
@@ -548,8 +499,8 @@ export function SecurityCenterPage() {
           <div
             className="absolute inset-0 opacity-[0.06] mix-blend-soft-light z-11 pointer-events-none"
             style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='smudge'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23smudge)'/%3E%3C/svg%3E")`,
-              backdropFilter: "blur(1px)",
+              backgroundSize: "contain",
+              backgroundImage: `url(${smudgeTexture})`,
             }}
           />
 
@@ -561,7 +512,6 @@ export function SecurityCenterPage() {
                 radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.45) -10%, rgba(16, 185, 129, 0) 70%),
                 radial-gradient(ellipse at bottom left, rgba(245, 158, 11, 0.45) -10%, rgba(245, 158, 11, 0) 70%)
               `,
-              filter: "blur(30px)",
             }}
           />
 
@@ -572,7 +522,6 @@ export function SecurityCenterPage() {
               background: `
                 radial-gradient(circle at bottom center, rgba(20, 184, 166, 0.3) -20%, rgba(245, 158, 11, 0.25) 30%, rgba(245, 158, 11, 0) 70%)
               `,
-              filter: "blur(35px)",
             }}
           />
 

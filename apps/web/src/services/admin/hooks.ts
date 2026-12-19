@@ -38,6 +38,7 @@ export function useAdminDashboard() {
   return useQuery({
     queryKey: adminKeys.dashboard,
     queryFn: () => AdminDashboardService.getMetrics(),
+    refetchInterval: 60000,
   });
 }
 
@@ -54,6 +55,7 @@ export function useAdminUsers(options?: {
 
 export function useAdminUserDetails(id: string) {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.userDetails(id),
     queryFn: () => UserService.getUserDetails(id),
     enabled: !!id,
@@ -103,6 +105,7 @@ export function useUpdateUserStatus() {
 // 4. Security & Blocked IPs Hooks
 export function useAdminBlockedIps() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.blockedIps,
     queryFn: () => RoleService.getBlockedIps(),
   });
@@ -110,6 +113,7 @@ export function useAdminBlockedIps() {
 
 export function useAdminSecurityWarnings() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.warnings,
     queryFn: () => RoleService.getSecurityWarnings(),
   });
@@ -128,6 +132,7 @@ export function useUnblockIp() {
 // 5. Notification Hooks
 export function useAdminNotifications() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.notifications,
     queryFn: () => NotificationService.getNotifications(),
   });
@@ -135,6 +140,7 @@ export function useAdminNotifications() {
 
 export function useAdminUserOptions() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.userOptions,
     queryFn: () => NotificationService.getUserOptions(),
   });
@@ -196,6 +202,7 @@ export function useDeleteNotification() {
 // 6. Support Ticket Hooks
 export function useAdminTickets() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.tickets,
     queryFn: () => SupportTicketService.getTickets(),
   });
@@ -203,6 +210,7 @@ export function useAdminTickets() {
 
 export function useAdminTicketMessages(ticketId: string) {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.ticketMessages(ticketId),
     queryFn: () => SupportTicketService.getTicketMessages(ticketId),
     enabled: !!ticketId,
@@ -211,6 +219,7 @@ export function useAdminTicketMessages(ticketId: string) {
 
 export function useAdminUsersList() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.adminUsers,
     queryFn: () => SupportTicketService.getAdminUsers(),
   });
@@ -295,6 +304,7 @@ export function useCreateTicket() {
 // 7. Project Hooks
 export function useAdminProjects() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.projects,
     queryFn: () => ProjectService.getProjects(),
   });
@@ -316,12 +326,14 @@ export function useAdminAnalytics() {
   return useQuery({
     queryKey: adminKeys.analytics,
     queryFn: () => AnalyticsService.getAnalyticsMetrics(),
+    refetchInterval: 60000,
   });
 }
 
 // 9. Audit Hooks
 export function useAdminAuditLogs() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.audit,
     queryFn: () => AuditService.getAuditLogs(),
   });
@@ -345,11 +357,14 @@ export function useCreateAuditLog() {
   });
 }
 
+// export function useCreateAuditLog(){}
+
 // 10. System Hooks
 export function useAdminSystemLogs() {
   return useQuery({
     queryKey: adminKeys.systemLogs,
     queryFn: () => SystemService.getSystemLogs(),
+    refetchInterval: 60000,
   });
 }
 
@@ -357,12 +372,14 @@ export function useAdminSystemStatuses() {
   return useQuery({
     queryKey: adminKeys.systemStatuses,
     queryFn: () => SystemService.getSystemStatuses(),
+    refetchInterval: 60000,
   });
 }
 
 // 11. Feedback Hooks
 export function useAdminFeedback() {
   return useQuery({
+    throwOnError: true,
     queryKey: adminKeys.feedback,
     queryFn: () => FeedbackService.getFeedback(),
   });

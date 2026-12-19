@@ -1,32 +1,15 @@
 @import "tailwindcss";
 
-html, body, .overflow-y-auto, [class*="overflow-y-"] {
-  scroll-behavior: smooth;
-}
-
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
 .text-glow {
   text-shadow: 0 0 40px rgba(255, 255, 255, 0.4), 0 0 80px rgba(255, 255, 255, 0.2), 0 0 120px rgba(255, 255, 255, 0.1);
 }
 
-.button-glow {
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.3), 0 0 40px rgba(255, 255, 255, 0.1);
-}
-
 @theme {
   /* Color ramps */
-  --color-background: #09090B;
-  --color-surface: #111827;
-  --color-surface-2: #0F172A;
-  --color-border: #27272A;
+  --color-background: #1b1c1e;
+  --color-surface: #232527;
+  --color-surface-2: #2c2e30;
+  --color-border: #383a3c;
   --color-border-hover: #3F3F46;
 
   --color-primary-50: #EFF6FF;
@@ -109,7 +92,7 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
 
   /* Fonts */
   --font-sans: "Geist Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-heading: "Anthropic Serif", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-heading: var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Radius */
@@ -121,16 +104,6 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
 
   /* Animations */
   --animate-aurora: aurora 18s ease-in-out infinite;
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-pulse-slow: pulse-slow 4s ease-in-out infinite;
-  --animate-shimmer: shimmer 2.5s linear infinite;
-  --animate-gradient: gradient 8s ease infinite;
-  --animate-marquee: marquee 22s linear infinite;
-}
-
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
 }
 
 @keyframes aurora {
@@ -140,24 +113,9 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
   75% { transform: translate(-3%, -3%) rotate(270deg) scale(1.05); opacity: 0.6; }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
-}
-
 @keyframes pulse-slow {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 0.8; }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-@keyframes gradient {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
 }
 
 @layer base {
@@ -264,47 +222,9 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
     color: transparent;
   }
 
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-    background-size: 40px 40px;
-  }
-
-  /* Tailwind CSS Style Shiny White Grid Lines */
-  .tailwind-grid {
-    background-size: 40px 40px;
-    background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  }
-
-  .tailwind-grid-glow {
-    position: absolute;
-    inset: 0;
-    background-size: 40px 40px;
-    background-image: 
-      linear-gradient(to right, rgba(255, 255, 255, 0.18) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 1px, transparent 1px);
-    mask-image: radial-gradient(ellipse 70% 55% at 50% 35%, rgba(0,0,0,1) 0%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 35%, rgba(0,0,0,1) 0%, transparent 100%);
-    pointer-events: none;
-  }
-
   .bg-dots {
     background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
     background-size: 28px 28px;
-  }
-
-  .shimmer {
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in oklab, var(--color-neutral-400) 20%, transparent),
-      transparent
-    );
-    background-size: 200% 100%;
-    animation: var(--animate-shimmer);
   }
 
   /* Liquid glass — subtle, for chips/cards */
@@ -333,33 +253,6 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
     pointer-events: none;
   }
 
-  /* Liquid glass strong — heavy blur, for primary CTA / modal */
-  .liquid-glass-strong {
-    background: rgba(255,255,255,0.06);
-    backdrop-filter: blur(40px) saturate(200%);
-    -webkit-backdrop-filter: blur(40px) saturate(200%);
-    border: 1px solid rgba(255,255,255,0.10);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.12);
-    position: relative;
-    overflow: hidden;
-  }
-  .liquid-glass-strong::before {
-    content: "";
-    position: absolute; inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(180deg,
-      rgba(255,255,255,0.22) 0%,
-      rgba(255,255,255,0.08) 25%,
-      rgba(255,255,255,0) 50%,
-      rgba(255,255,255,0) 75%,
-      rgba(255,255,255,0.10) 100%);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
   /* Scan-line CRT overlay */
   .bg-scanlines {
     background-image: repeating-linear-gradient(
@@ -370,119 +263,6 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
       rgba(0, 0, 0, 1) 4px
     );
     background-size: 100% 4px;
-  }
-
-  /* Grain / Noise Texture */
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
-  }
-
-  /* Sleek Glass Card with Hover Border Highlight (No Revolving Border) */
-  .glass-card {
-    position: relative;
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-    transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
-  }
-
-  .glass-card:hover {
-    border-color: rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.05);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 35px -10px rgba(0, 0, 0, 0.6);
-  }
-
-  /* Sheen sweep animation for CTAs */
-  .sheen-btn {
-    position: relative;
-    overflow: hidden;
-  }
-  .sheen-btn::after {
-    content: "";
-    position: absolute;
-    top: -50%;
-    left: -60%;
-    width: 50%;
-    height: 200%;
-    background: linear-gradient(
-      60deg,
-      transparent,
-      rgba(255, 255, 255, 0.35),
-      transparent
-    );
-    transform: rotate(25deg);
-    transition: transform 0.6s ease;
-    pointer-events: none;
-  }
-  .sheen-btn:hover::after {
-    transform: translate(300%, 0) rotate(25deg);
-  }
-
-  /* Revolving Glowing Border Animation - Centered & Strictly Clipped */
-  @keyframes border-rotate-centered {
-    0% {
-      transform: translate(-50%, -50%) rotate(0deg);
-    }
-    100% {
-      transform: translate(-50%, -50%) rotate(360deg);
-    }
-  }
-
-  .glowing-border-container {
-    position: relative;
-    overflow: hidden;
-    border-radius: 1.75rem; /* rounded-3xl / 28px */
-    padding: 2.2px; /* border thickness */
-    background: transparent;
-    transition: box-shadow 0.5s ease;
-    box-shadow: 0 0 35px 2px rgba(59, 130, 246, 0.3); /* blue aura light */
-    isolation: isolate;
-  }
-
-  .glowing-border-container:hover {
-    box-shadow: 0 0 50px 4px rgba(59, 130, 246, 0.45); /* hover blue aura light */
-  }
-
-  .glowing-border-container::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 300%;
-    aspect-ratio: 1 / 1;
-    transform: translate(-50%, -50%) rotate(0deg);
-    transform-origin: center center;
-    background: conic-gradient(
-      from 0deg,
-      transparent 30%,
-      #f97316 42%,
-      #10b981 55%,
-      #06b6d4 68%,
-      transparent 80%
-    );
-
-    animation: border-rotate-centered var(--border-speed, 6s) linear infinite;
-
-    z-index: 0;
-    pointer-events: none;
-    will-change: transform;
-  }
-
-  .glowing-border-container:hover::before {
-    background: conic-gradient(from 0deg, transparent 30%, #f97316 45%, #ec4899 60%, transparent 75%);
-    animation-duration: 2.5s;
-  }
-
-  .glowing-border-content {
-    position: relative;
-    z-index: 10;
-    height: 100%;
-    width: 100%;
-    background: linear-gradient(to bottom, #07080e, #000000);
-    border-radius: calc(1.75rem - 2.2px);
-    transform: translateZ(0);
   }
 
   /* === AI Search Area - Reference Design Match === */
@@ -543,25 +323,11 @@ html, body, .overflow-y-auto, [class*="overflow-y-"] {
   }
 }
 
-@keyframes border-rotate-centered {
-  0%   { transform: translate(-50%, -50%) rotate(0deg); }
-  100% { transform: translate(-50%, -50%) rotate(360deg); }
+@media (prefers-reduced-motion: reduce) {
+  html, .scroll-smooth { scroll-behavior: auto; }
 }
 
-@keyframes marquee-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-.animate-marquee-scroll {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 40s linear infinite;
-}
-
-.animate-marquee-scroll:hover {
-  animation-play-state: paused;
-}
+.original-landing section[id] { scroll-margin-top: 5rem; }
 
 /* Premium scrollbar hiding utility */
 .no-scrollbar::-webkit-scrollbar {
@@ -583,3 +349,103 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 
 
+
+.landing-particle-layer { position: absolute; inset: -384px 0 0 -384px; background-image: var(--particle-tile); animation: landing-drift 90s linear infinite; pointer-events: none; }
+@keyframes landing-drift { to { transform: translate3d(384px,384px,0); } }
+@media (prefers-reduced-motion: reduce) { .landing-particle-layer { animation: none; } }
+
+.landing-ambient { background: radial-gradient(ellipse at 50% 0%, #4f46e521, transparent 45%), radial-gradient(ellipse at 25% 40%, #7c3aed18, transparent 42%), radial-gradient(ellipse at 75% 75%, #0891b218, transparent 40%); }
+
+/* A static drafting surface for the signed-in tools. */
+[data-workbench] {
+  background-color: #0c0f12;
+  background-image:
+    radial-gradient(circle, rgb(157 182 189 / 13%) 0.8px, transparent 1px),
+    linear-gradient(125deg, #10191c, #0c0f12 58%, #101218);
+  background-size: 24px 24px, cover;
+}
+
+[data-workbench] > main > div {
+  background-color: transparent;
+}
+
+@font-face {
+  font-family: "Barlow";
+  src: url("./barlow-latin-400-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.home-prompt-font {
+  font-family: "Barlow", sans-serif;
+  position: relative;
+}
+
+.home-prompt-phase {
+  display: none;
+}
+
+.home-prompt-dots {
+  background-image:
+    radial-gradient(circle, rgb(171 190 255 / 12%) .85px, transparent 1.35px),
+    radial-gradient(ellipse 65% 42% at 56% 39%, rgb(22 52 255 / 42%), rgb(17 27 211 / 23%) 51%, transparent 100%),
+    radial-gradient(ellipse 45% 28% at 20% 46%, rgb(0 155 255 / 22%), transparent 100%);
+  background-size: 6px 6px, cover, cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-prompt-original {
+    animation: home-prompt-return 8s ease-in-out;
+  }
+
+  .home-prompt-phase {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    opacity: 0;
+    pointer-events: none;
+    animation: home-prompt-phase 3s ease-in-out both;
+  }
+
+  .home-prompt-ai {
+    color: #a6f3e2;
+    animation-delay: 1s;
+  }
+
+  .home-ai-glitch {
+    animation: home-ai-glitch 480ms steps(1, end) 1.25s;
+  }
+
+  .home-prompt-system {
+    color: #c9c4ff;
+    animation-delay: 4s;
+  }
+}
+
+@keyframes home-prompt-return {
+  0%, 10%, 92%, 100% { opacity: 1; }
+  15%, 87% { opacity: 0; }
+}
+
+@keyframes home-prompt-phase {
+  0% { opacity: 0; transform: translateY(0.08em); }
+  12%, 88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-0.08em); }
+}
+
+@keyframes home-ai-glitch {
+  0%, 100% { transform: none; }
+  12%, 54% {
+    transform: translateX(-0.035em) skewX(-3deg);
+    text-shadow: 0.065em -0.015em #ff72bf, -0.055em 0.02em #55eaff;
+  }
+  30%, 76% {
+    transform: translateX(0.025em);
+    text-shadow: -0.04em 0 #ff72bf, 0.045em 0 #55eaff;
+  }
+}
+
+/* Prepending history is anchored by ChatHistory, including the final page. */
+[data-message-viewport] { overflow-anchor: none; }
